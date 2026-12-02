@@ -94,7 +94,7 @@
 <meta property="og:locale" content="en_US">
 <meta property="og:image" content="https://meteorcool.github.io/images/redefine-og.webp">
 <meta property="article:published_time" content="2026-11-30T06:01:14.000Z">
-<meta property="article:modified_time" content="2026-12-01T01:49:01.640Z">
+<meta property="article:modified_time" content="2026-12-02T05:36:03.709Z">
 <meta property="article:author" content="Meteor Liu">
 <meta property="article:tag" content="DXE">
 <meta property="article:tag" content="Event">
@@ -329,7 +329,7 @@
         <div class="label text-third-text-color text-sm">Categories</div>
     </a>
     <a class="item tag-count-item flex flex-col justify-center items-center w-20" href="/archives">
-        <div class="number text-2xl sm:text-xl text-second-text-color font-semibold">30</div>
+        <div class="number text-2xl sm:text-xl text-second-text-color font-semibold">31</div>
         <div class="label text-third-text-color text-sm">Posts</div>
     </a>
 </div>
@@ -380,8 +380,8 @@
     
         <span class="article-date article-meta-item">
             <i class="fa-regular fa-wrench"></i>&nbsp;
-            <span class="desktop">2026-12-01 09:49:01</span>
-            <span class="mobile">2026-12-01 09:49:01</span>
+            <span class="desktop">2026-12-02 13:36:03</span>
+            <span class="mobile">2026-12-02 13:36:03</span>
             <span class="hover-info">Updated</span>
         </span>
     
@@ -456,6 +456,75 @@
 
 		<div class="article-content markdown-body px-2 sm:px-6 md:px-8 pb-8">
 			<p>事件处理的关键函数分析：</p>
+<div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br></pre></td><td class="code"><pre><span class="line">VOID</span><br><span class="line">CoreDispatchEventNotifies (</span><br><span class="line">  IN EFI_TPL  Priority</span><br><span class="line">  )</span><br><span class="line">&#123;</span><br><span class="line">  IEVENT      *Event;</span><br><span class="line">  LIST_ENTRY  *Head;</span><br><span class="line"></span><br><span class="line">  CoreAcquireEventLock ();</span><br><span class="line">  ASSERT (gEventQueueLock.OwnerTpl == Priority);</span><br><span class="line">  Head = &amp;gEventQueue[Priority];</span><br><span class="line"></span><br><span class="line">  //</span><br><span class="line">  // Dispatch all the pending notifications</span><br><span class="line">  //</span><br><span class="line">  while (!IsListEmpty (Head)) &#123;</span><br><span class="line">    Event = CR (Head-&gt;ForwardLink, IEVENT, NotifyLink, EVENT_SIGNATURE);</span><br><span class="line">    RemoveEntryList (&amp;Event-&gt;NotifyLink);</span><br><span class="line"></span><br><span class="line">    Event-&gt;NotifyLink.ForwardLink = NULL;</span><br><span class="line"></span><br><span class="line">    //</span><br><span class="line">    // Only clear the SIGNAL status if it is a SIGNAL type event.</span><br><span class="line">    // WAIT type events are only cleared in CheckEvent()</span><br><span class="line">    //</span><br><span class="line">    if ((Event-&gt;Type &amp; EVT_NOTIFY_SIGNAL) != 0) &#123;</span><br><span class="line">      Event-&gt;SignalCount = 0;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    CoreReleaseEventLock ();</span><br><span class="line"></span><br><span class="line">    //</span><br><span class="line">    // Notify this event</span><br><span class="line">    //</span><br><span class="line">    ASSERT (Event-&gt;NotifyFunction != NULL);</span><br><span class="line"></span><br><span class="line">    if ((Event-&gt;Type &amp; EVT_NOTIFY_SIGNAL) != 0) &#123;</span><br><span class="line">      if (!IsZeroGuid (&amp;Event-&gt;EventGroup) &amp;&amp; !CompareGuid (&amp;Event-&gt;EventGroup, &amp;gIdleLoopEventGuid)) &#123;</span><br><span class="line">        DEBUG ((DEBUG_EVENT, &quot;Run Event Group Notify: %g (%p)\n&quot;, &amp;Event-&gt;EventGroup, Event-&gt;NotifyFunction));</span><br><span class="line">      &#125;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    Event-&gt;NotifyFunction (Event, Event-&gt;NotifyContext);</span><br><span class="line"></span><br><span class="line">    //</span><br><span class="line">    // Check for next pending event</span><br><span class="line">    //</span><br><span class="line">    CoreAcquireEventLock ();</span><br><span class="line">  &#125;</span><br><span class="line"></span><br><span class="line">  gEventPending &amp;= ~(UINTN)(1 &lt;&lt; Priority);</span><br><span class="line">  CoreReleaseEventLock ();</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure></div>
+
+<p>这个函数说<strong>单一 TPL 队列的通知事件派发器</strong>，只处理 <code>EVT_NOTIFY_SIGNAL</code> 事件</p>
+<div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">CoreAcquireEventLock ();</span><br></pre></td></tr></table></figure></div>
+
+<p>拿锁之后，锁的OwnerTpl必须等于本次要处理的TPL</p>
+<div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">ASSERT (gEventQueueLock.OwnerTpl == Priority);</span><br></pre></td></tr></table></figure></div>
+
+<p>该函数仅调用获得事件队列管理锁的程序原本所在的优先级所对应的回调函数队列中的函数</p>
+<div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">Head = &amp;gEventQueue[Priority];</span><br></pre></td></tr></table></figure></div>
+
+<p>得到该事件队列的头结点</p>
+<div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">RemoveEntryList (&amp;Event-&gt;NotifyLink);</span><br><span class="line"></span><br><span class="line">Event-&gt;NotifyLink.ForwardLink = NULL;</span><br></pre></td></tr></table></figure></div>
+
+<p>行从队列中将该事件通知调用节点删除，因为它的回调函数马上要被调用了，相当于该事件将要被处理完毕</p>
+<div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">if ((Event-&gt;Type &amp; EVT_NOTIFY_SIGNAL) != 0) &#123;</span><br><span class="line">  Event-&gt;SignalCount = 0;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure></div>
+
+<p>清除了 EVT_NOTIFY_SIGNAL 类型事件的触发状态，表明该事件已被触发</p>
+<div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">Event-&gt;NotifyFunction (Event, Event-&gt;NotifyContext);</span><br></pre></td></tr></table></figure></div>
+
+<p>调用了该事件的回调函数。经过 前面开始的 while 循环，所有处于该优先级队列中的回调函数都得到了执行，最终在</p>
+<div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">gEventPending &amp;= ~(UINTN)(1 &lt;&lt; Priority);</span><br></pre></td></tr></table></figure></div>
+
+<p>该优先级所对应的表示是否有未处理事件的掩码被清除。 </p>
+<p><strong>CoreNotifyEvent</strong></p>
+<div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br></pre></td><td class="code"><pre><span class="line">VOID</span><br><span class="line">CoreNotifyEvent (</span><br><span class="line">  IN  IEVENT  *Event</span><br><span class="line">  )</span><br><span class="line">&#123;</span><br><span class="line">  //</span><br><span class="line">  // Event database must be locked</span><br><span class="line">  //</span><br><span class="line">  ASSERT_LOCKED (&amp;gEventQueueLock);</span><br><span class="line"></span><br><span class="line">  //</span><br><span class="line">  // If the event is queued somewhere, remove it</span><br><span class="line">  //</span><br><span class="line"></span><br><span class="line">  if (Event-&gt;NotifyLink.ForwardLink != NULL) &#123;</span><br><span class="line">    RemoveEntryList (&amp;Event-&gt;NotifyLink);</span><br><span class="line">    Event-&gt;NotifyLink.ForwardLink = NULL;</span><br><span class="line">  &#125;</span><br><span class="line"></span><br><span class="line">  //</span><br><span class="line">  // Queue the event to the pending notification list</span><br><span class="line">  //</span><br><span class="line"></span><br><span class="line">  InsertTailList (&amp;gEventQueue[Event-&gt;NotifyTpl], &amp;Event-&gt;NotifyLink);</span><br><span class="line">  gEventPending |= (UINTN)(1 &lt;&lt; Event-&gt;NotifyTpl);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure></div>
+
+<p>该函数将某一事件加入到它所在的优先级事件队列中去。一个事件不能存在于多个队列中，if 判断语句根据条件将该事件从它已经被加入的队列中删掉。</p>
+<p>InsertTailList函数将它加入到该事件具有的通知优先级队列中去，接着 **gEventPending |&#x3D; (UINTN)(1 &lt;&lt; Event-&gt;NotifyTpl);**改变全局掩码的值指明这种优先级有未处理的事件存在。 </p>
+<p>其他相关函数：</p>
+<table>
+<thead>
+<tr>
+<th>函数</th>
+<th>功能</th>
+<th>核心逻辑</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>CoreNotifySignalList</td>
+<td>遍历全局 Signal 队列，触发<strong>同属一个 EventGroup</strong>的所有 EVT_NOTIFY_SIGNAL 事件的通知回调</td>
+<td>1. 拿 Event 锁<br />2. 遍历<code>gEventSignalQueue</code><br />3. CR 拿到 IEVENT，<code>CompareGuid</code>匹配 EventGroup<br />4. 匹配成功调用<code>CoreNotifyEvent</code><br />5. 释放锁</td>
+</tr>
+<tr>
+<td>CoreCreateEventEx</td>
+<td>UEFI 标准<code>CreateEventEx</code>入口，创建扩展事件（支持 EventGroup 分组）</td>
+<td>1. 如果事件类型包含<code>EVT_NOTIFY_WAIT / EVT_NOTIFY_SIGNAL</code>，校验 NotifyTpl 只能是<code>TPL_APPLICATION / TPL_CALLBACK / TPL_NOTIFY</code>，非法返回<code>EFI_INVALID_PARAMETER</code><br />2. 校验通过下沉到内部创建函数</td>
+</tr>
+<tr>
+<td>CoreSignalEvent</td>
+<td>标记事件为有信号状态（Signal），触发通知回调（EVT_NOTIFY_SIGNAL 类）</td>
+<td>1. 句柄 &#x2F; 签名合法性校验<br />2. 获取 Event 锁<br />3. <code>SignalCount == 0</code>才置位（防重复 Signal），SignalCount++<br />4. 类型含<code>EVT_NOTIFY_SIGNAL</code>：  a. 带 EventGroup 标记：释放锁 → 调用<code>CoreNotifySignalList</code> → 重新拿锁  b. 不带 EventGroup 标记：直接<code>CoreNotifyEvent</code><br />5. 释放锁</td>
+</tr>
+<tr>
+<td>CoreCheckEvent</td>
+<td>单次检查事件是否有信号，同时处理 EVT_NOTIFY_WAIT 回调、<strong>清除信号标记</strong></td>
+<td>1. 句柄 &#x2F; 签名校验；禁止传入<code>EVT_NOTIFY_SIGNAL</code>类型，返回 EFI_INVALID_PARAMETER<br />2. 初始 Status&#x3D;EFI_NOT_READY<br />3. 如果无信号且是<code>EVT_NOTIFY_WAIT</code>：拿锁，调用 CoreNotifyEvent，释放锁<br />4. 如果 SignalCount≠0：拿锁确认，清零 SignalCount，Status 改为 EFI_SUCCESS5. 5.返回状态</td>
+</tr>
+<tr>
+<td>CoreWaitForEvent</td>
+<td>UEFI 标准<code>WaitForEvent</code>实现，阻塞等待一组事件中任意一个被 signal</td>
+<td>1. 校验 TPL 必须等于<code>TPL_APPLICATION</code>，否则 EFI_UNSUPPORTED<br />2. 入参合法性检查（个数、数组指针）<br />3. 死循环遍历所有事件，逐个调用 CoreCheckEvent<br />4. 只要 CoreCheckEvent 返回≠EFI_NOT_READY，回填索引并返回<br />5. 全部未就绪：Signal gIdleLoopEvent，进入 Idle 循环</td>
+</tr>
+<tr>
+<td>CoreCloseEvent</td>
+<td>关闭事件，摘除所有链表、注销协议通知、释放内存，销毁 IEVENT</td>
+<td>1. 句柄 &#x2F; 签名校验<br />2. 如果是 Timer 事件：<code>CoreSetTimer(..., TimerCancel)</code>取消定时器<br />3. 获取 Event 锁，依次摘除 RuntimeData.Link&#x2F; NotifyLink &#x2F; SignalLink 三个链表<br />4. 释放锁<br />5. 如果是 Protocol Notify 事件：<code>CoreUnregisterProtocolNotify</code>摘除协议通知<br />6. 清零 Signature，释放内存</td>
+</tr>
+</tbody></table>
 
 		</div>
 
@@ -470,7 +539,7 @@
         
             <li>
                 <strong>Updated at
-                    :</strong> 2026-12-01 09:49:01
+                    :</strong> 2026-12-02 13:36:03
             </li>
         
         <li>
@@ -641,7 +710,7 @@
                 
                 <p class="post-count space-x-0.5">
                     <span>
-                        30 posts in total
+                        31 posts in total
                     </span>
                     
                 </p>
