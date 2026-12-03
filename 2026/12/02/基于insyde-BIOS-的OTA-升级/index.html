@@ -94,9 +94,11 @@
 <meta property="og:locale" content="en_US">
 <meta property="og:image" content="https://meteorcool.github.io/images/redefine-og.webp">
 <meta property="article:published_time" content="2026-12-02T05:37:15.000Z">
-<meta property="article:modified_time" content="2026-12-02T05:37:15.371Z">
+<meta property="article:modified_time" content="2026-12-03T08:29:52.597Z">
 <meta property="article:author" content="Meteor Liu">
-<meta property="article:tag" content="BIOS,ARM,IPC,Notebook,Driver">
+<meta property="article:tag" content="Notebook">
+<meta property="article:tag" content="OTA">
+<meta property="article:tag" content="insyde">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:image" content="https://meteorcool.github.io/images/redefine-og.webp">
     
@@ -320,11 +322,11 @@
 
         <div class="statistics flex justify-around my-2.5">
     <a class="item tag-count-item flex flex-col justify-center items-center w-20" href="/tags">
-        <div class="number text-2xl sm:text-xl text-second-text-color font-semibold">20</div>
+        <div class="number text-2xl sm:text-xl text-second-text-color font-semibold">23</div>
         <div class="label text-third-text-color text-sm">Tags</div>
     </a>
     <a class="item tag-count-item flex flex-col justify-center items-center w-20" href="/categories">
-        <div class="number text-2xl sm:text-xl text-second-text-color font-semibold">11</div>
+        <div class="number text-2xl sm:text-xl text-second-text-color font-semibold">12</div>
         <div class="label text-third-text-color text-sm">Categories</div>
     </a>
     <a class="item tag-count-item flex flex-col justify-center items-center w-20" href="/archives">
@@ -379,13 +381,68 @@
     
         <span class="article-date article-meta-item">
             <i class="fa-regular fa-wrench"></i>&nbsp;
-            <span class="desktop">2026-12-02 13:37:15</span>
-            <span class="mobile">2026-12-02 13:37:15</span>
+            <span class="desktop">2026-12-03 16:29:52</span>
+            <span class="mobile">2026-12-03 16:29:52</span>
             <span class="hover-info">Updated</span>
         </span>
     
 
     
+        <span class="article-categories article-meta-item">
+            <i class="fa-regular fa-folders"></i>&nbsp;
+            <ul>
+                
+                
+                    
+                        
+                        <li>
+                            <a href="/categories/BIOS/">BIOS</a>&nbsp;
+                        </li>
+                    
+                    
+                
+                    
+                        
+                            <li>></li>
+                        
+                        <li>
+                            <a href="/categories/BIOS/BIOS-%E5%BA%94%E7%94%A8/">BIOS 应用</a>&nbsp;
+                        </li>
+                    
+                    
+                
+                    
+                        
+                            <li>></li>
+                        
+                        <li>
+                            <a href="/categories/BIOS/BIOS-%E5%BA%94%E7%94%A8/Notebook/">Notebook</a>&nbsp;
+                        </li>
+                    
+                    
+                
+            </ul>
+        </span>
+    
+    
+        <span class="article-tags article-meta-item">
+            <i class="fa-regular fa-tags"></i>&nbsp;
+            <ul>
+                
+                    <li>
+                        <a href="/tags/OTA/">OTA</a>&nbsp;
+                    </li>
+                
+                    <li>
+                        | <a href="/tags/Notebook/">Notebook</a>&nbsp;
+                    </li>
+                
+                    <li>
+                        | <a href="/tags/insyde/">insyde</a>&nbsp;
+                    </li>
+                
+            </ul>
+        </span>
     
 
     
@@ -403,7 +460,288 @@
 
 
 		<div class="article-content markdown-body px-2 sm:px-6 md:px-8 pb-8">
-			
+			<p>基于insyde BIOS 代码实现BIOS OTA 升级的流程简述：（H2O BIOS）</p>
+<p>流程简介：</p>
+<p>OS 把签名 capsule 放 ESP 并置标志位重启 → PEI 建刷写通行证 HOB → BDS 在 EndOfDxeBefore → <code>TriggerCapsuleUpdate</code> </p>
+<p>经 GUID 路由找到 BIOS FMP 实例并调 <code>SetImage</code>（&#x3D;<code>SetTheImage</code>）→ 验签&#x2F;查电源&#x2F;剥头 → 设备库按 IBBR→IBB→OBB 三段、TopSwap 保护 BootBlock、逐块“读比较→擦→写→回读校验”（或 BIOS Guard ACM）写入 Flash → 进度哈希落盘供续刷回滚 → 清现场、连带刷 EC、冷重启生效。</p>
+<p><img  
+                     lazyload
+                     src="/images/loading.svg"
+                     data-src="/../images/%E5%9F%BA%E4%BA%8Einsyde-BIOS-%E7%9A%84OTA-%E5%8D%87%E7%BA%A7/BIOS%20OTA.png"
+                     
+                ></p>
+<div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br></pre></td><td class="code"><pre><span class="line">BuildCapsule.bat → .cap</span><br><span class="line">  → OS: 写 ESP + 置 OsIndications + 重启</span><br><span class="line">  → PEI: 建 HOB + 关 FPRR</span><br><span class="line">  → DXE: FMP 协议接线 + FMP 实例表 + 注册 EndOfDxeBefore</span><br><span class="line">  → BDS: TriggerCpEndOfDxeBefore</span><br><span class="line">       ├─ 容错回调（先，H2O_CP_MEDIUM）</span><br><span class="line">       └─ TriggerCapsuleUpdate（后，H2O_CP_MEDIUM_LOW）</span><br><span class="line">            → ProcessCapsuleImage → GetSupportedFmp → Fmp-&gt;SetImage</span><br><span class="line">            → FmpDxe::SetTheImage（验签/电源/剥头）</span><br><span class="line">            → FmpDeviceSetImageWithStatus（配置/续刷/哈希）</span><br><span class="line">            → PerformBiosUpdateByConfigData（三段 + TopSwap + 进度落盘）</span><br><span class="line">            → UpdateBiosFirmware</span><br><span class="line">                 ├─ SpiFlashUpdate → SpiFlashUpdateBlock → FlashErase/FlashWrite</span><br><span class="line">                 └─ PerformBiosGuardUpdate → IoRead8(IoTrap) → ACM</span><br><span class="line">            → SetBootStateAfterCapsule → 清 OsIndications → 冷重启</span><br><span class="line">  → 下次开机: BiosUpdateFaultToleranceOnEndOfDxeBefore 判断成功/回滚</span><br></pre></td></tr></table></figure></div>
+
+<p>在OS 下，通过升级工具来触发升级动作，1写.cap 文件到ESP ，置 <code>OsIndications</code> 的 file capsule 位、重启<br>.cap 文件是包含capsule在内的文件，ESP &#x3D;<strong>EFI System Partition（EFI 系统分区）</strong>，是GPT 文件格式下的小型FAT32 分区，一般为100~300MB，UEFI 固件上电，OS启动之前会去读他，里面也存放着bootload(efi 文件)，这同时也是BIOS和OS之间沟通的接口渠道，升级文件放到该位置</p>
+<p><strong>更新包是如何造出来的：</strong></p>
+<p>部分 BuildCapsule.bat批处理代码：</p>
+<div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br><span class="line">82</span><br><span class="line">83</span><br><span class="line">84</span><br><span class="line">85</span><br><span class="line">86</span><br><span class="line">87</span><br><span class="line">88</span><br><span class="line">89</span><br><span class="line">90</span><br><span class="line">91</span><br><span class="line">92</span><br><span class="line">93</span><br><span class="line">94</span><br><span class="line">95</span><br></pre></td><td class="code"><pre><span class="line">@if /I &quot;gen1&quot; == &quot;%1&quot; (</span><br><span class="line">  set BUILD_GEN1_CAPSULE=TRUE</span><br><span class="line">  set BUILD_BIOS_CAPSULE=TRUE</span><br><span class="line">  goto GenCapsule</span><br><span class="line">)else if /I &quot;gen2&quot; == &quot;%1&quot; (</span><br><span class="line">  set BUILD_GEN2_CAPSULE=TRUE</span><br><span class="line">  set BUILD_BIOS_CAPSULE=TRUE</span><br><span class="line">  goto GenCapsule</span><br><span class="line">)else if /I &quot;me&quot; == &quot;%1&quot; (</span><br><span class="line">  set BUILD_ME_CAPSULE=TRUE</span><br><span class="line">  goto Setpath</span><br><span class="line">)else if /I &quot;ucode&quot; == &quot;%1&quot; (</span><br><span class="line">  goto GenUcode</span><br><span class="line">)else if /I &quot;btgacm&quot; == &quot;%1&quot; (</span><br><span class="line">  set BUILD_BTGACM_CAPSULE=TRUE</span><br><span class="line">  goto GenBtGAcm</span><br><span class="line">)else (</span><br><span class="line">  goto CapsuleHelp</span><br><span class="line">)</span><br><span class="line"></span><br><span class="line">:GenBtGAcm</span><br><span class="line">@REM</span><br><span class="line">@REM Make BtGAcm binary 4K aligned for SPI flash update.</span><br><span class="line">@REM </span><br><span class="line">  set  FIRMWARE_BINARY=%WORKSPACE%\%PROJECT_REL_PATH%\%PROJECT_PKG%\CapsuleUpdate\Binary</span><br><span class="line">  call %WORKSPACE%\%CHIPSET_REL_PATH%\%PLATFORMSAMPLE_PACKAGE%\Features\CapsuleUpdate\Tools\NewGenCap\PyScript\GenAligned.exe -a 4K -i %FIRMWARE_BINARY%\BIOSAC.bin -o %FIRMWARE_BINARY%\BtGAcm_pad.bin</span><br><span class="line"></span><br><span class="line">:GenCapsule</span><br><span class="line">@echo. </span><br><span class="line">@echo &quot;#### Generate Chasm Falls capsule fv ####&quot;</span><br><span class="line">@echo. </span><br><span class="line">@if %BUILD_GEN1_CAPSULE% EQU TRUE (</span><br><span class="line">  call genfds.exe ^</span><br><span class="line">       -f %PROJECT_PKG%\CapsuleUpdate\CapsulePkg.fdf ^</span><br><span class="line">       -p %PROJECT_PKG%\CapsuleUpdate\CapsulePkg.dsc ^</span><br><span class="line">       -i CapsulePayloadBios</span><br><span class="line">)else if %BUILD_GEN2_CAPSULE% EQU TRUE (</span><br><span class="line">  call genfds.exe ^</span><br><span class="line">       -f %PROJECT_PKG%\CapsuleUpdate\CapsulePkgRes.fdf ^</span><br><span class="line">       -p %PROJECT_PKG%\CapsuleUpdate\CapsulePkgRes.dsc ^</span><br><span class="line">       -i CapsulePayloadBios</span><br><span class="line">)else if %BUILD_BTGACM_CAPSULE% EQU TRUE (</span><br><span class="line">  call genfds.exe ^</span><br><span class="line">       -f %PROJECT_PKG%\CapsuleUpdate\BtGAcmCapsulePkg.fdf ^</span><br><span class="line">       -p %PROJECT_PKG%\CapsuleUpdate\BtGAcmCapsulePkg.dsc ^</span><br><span class="line">       -i CapsulePayloadBtGAcm</span><br><span class="line">)else (</span><br><span class="line">  @echo &quot;Wrong cmd&quot;</span><br><span class="line">  goto CapsuleBuildDone</span><br><span class="line">)</span><br><span class="line"></span><br><span class="line">:Setpath</span><br><span class="line">@REM </span><br><span class="line">@REM Set path</span><br><span class="line">@REM </span><br><span class="line">set TOOLS_PATH=%WORKSPACE%\%CHIPSET_REL_PATH%\%PLATFORMSAMPLE_PACKAGE%\Features\CapsuleUpdate\Tools\GenerateCapsule</span><br><span class="line">set FIRMWARE_BINARY=%WORKSPACE%\%PROJECT_REL_PATH%\%PROJECT_PKG%\CapsuleUpdate\Binary</span><br><span class="line"></span><br><span class="line">@if %BUILD_BIOS_CAPSULE% EQU TRUE (</span><br><span class="line">copy /y %WORKSPACE%\Build\%PROJECT_PKG%\%TARGET%_%TOOL_CHAIN%\FV\CAPSULEPAYLOADBIOS.Fv %TOOLS_PATH%\CapsulePayloadBios.fv &gt; NUL</span><br><span class="line">)</span><br><span class="line"></span><br><span class="line">@if %BUILD_ME_CAPSULE% EQU TRUE (</span><br><span class="line">set FIRMWARE_BINARY=%WORKSPACE%\%PROJECT_REL_PATH%\%PROJECT_PKG%\CapsuleUpdate\Binary\FWUpdate.bin</span><br><span class="line">)</span><br><span class="line"></span><br><span class="line">@if %BUILD_BTGACM_CAPSULE% EQU TRUE (</span><br><span class="line">copy /y %WORKSPACE%\Build\%PROJECT_PKG%\%TARGET%_%TOOL_CHAIN%\FV\CAPSULEPAYLOADBTGACM.Fv %TOOLS_PATH%\CapsulePayloadBtGAcm.fv &gt; NUL</span><br><span class="line">)</span><br><span class="line"></span><br><span class="line">pushd %TOOLS_PATH%</span><br><span class="line"></span><br><span class="line">@echo. </span><br><span class="line">@echo &quot;#### Sign capsule image ####&quot;</span><br><span class="line">@echo. </span><br><span class="line">@REM @if not exist %SIGN_TOOL% (</span><br><span class="line">@REM  @echo.</span><br><span class="line">@REM  @echo &quot;*****ERROR: No OpenSSL in %PLATFORMSAMPLE_PACKAGE%\Features\CapsuleUpdate\Tools\GenerateCapsule\OpenSSL. Fail to sign capsule image.*****&quot;</span><br><span class="line">@REM goto EndGenCapsule</span><br><span class="line">@REM )</span><br><span class="line"></span><br><span class="line">@REM </span><br><span class="line">@REM  Sign Bios capsule </span><br><span class="line">@REM </span><br><span class="line">@if %BUILD_BIOS_CAPSULE% EQU TRUE (</span><br><span class="line"></span><br><span class="line">call GenCapsuleSysFwBios.bat CAPSULEPAYLOADBIOS.Fv %TOOLS_PATH%</span><br><span class="line">@if %BUILD_GEN1_CAPSULE% EQU TRUE (</span><br><span class="line">copy /y SystemFwBios.Cap %WORKSPACE%\%PROJECT_REL_PATH%\%PROJECT_PKG%\CapsuleUpdate\OutPut\SystemFwBiosGen1.Cap &gt; NUL</span><br><span class="line">)</span><br><span class="line">@if %BUILD_GEN2_CAPSULE% EQU TRUE (</span><br><span class="line">copy /y SystemFwBios.Cap %WORKSPACE%\%PROJECT_REL_PATH%\%PROJECT_PKG%\CapsuleUpdate\OutPut\SystemFwBiosGen2.Cap &gt; NUL</span><br><span class="line">)</span><br><span class="line">if exist CapsulePayloadBios.fv del CapsulePayloadBios.fv</span><br><span class="line">if exist SystemFwBios.Cap del SystemFwBios.Cap</span><br></pre></td></tr></table></figure></div>
+
+<p><code>genfds</code> 把 BIOS 镜像打成 FV，<code>GenCapsuleSysFwBios.bat</code> 加 FMP 头 + PKCS7 签名。签名必须匹配后面 FMP验签用的证书，否则 <code>EFI_SECURITY_VIOLATION</code>。</p>
+<p><strong>OS 下是如何实现投递的：</strong></p>
+<p>DXE foundation 提供了RT 服务供OS 去使用，用于置标记位：<br><img  
+                     lazyload
+                     src="/images/loading.svg"
+                     data-src="/../images/%E5%9F%BA%E4%BA%8Einsyde-BIOS-%E7%9A%84OTA-%E5%8D%87%E7%BA%A7/image-20261202155651706.png"
+                      alt="image-20261202155651706"
+                ></p>
+<p>设置标记位，等下次重启需要更新BIOS的函数用来做判断标志位：</p>
+<p>OS 完成标记会执行重启动作，重启后BIOS 按照流程执行：</p>
+<p>DXE 有注册驱动CapsuleLoaderTriggerDxe，在加载时会执行CapsuleLoaderTriggerEntryPoint</p>
+<div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br></pre></td><td class="code"><pre><span class="line">EFI_STATUS</span><br><span class="line">EFIAPI</span><br><span class="line">CapsuleLoaderTriggerEntryPoint (</span><br><span class="line">  IN EFI_HANDLE        ImageHandle,</span><br><span class="line">  IN EFI_SYSTEM_TABLE  *SystemTable</span><br><span class="line">  )</span><br><span class="line">&#123;</span><br><span class="line">  EFI_STATUS           Status;</span><br><span class="line">  UINTN                Size;</span><br><span class="line">  UINT64               OsIndications;</span><br><span class="line">  H2O_CP_HANDLE        CpHandle;</span><br><span class="line">  //</span><br><span class="line">  // Inspect the OsIndications variable to startup file capsule process</span><br><span class="line">  //</span><br><span class="line">  Size          = sizeof(UINT64);</span><br><span class="line">  OsIndications = 0;</span><br><span class="line">  Status = CommonGetVariable (</span><br><span class="line">             L&quot;OsIndications&quot;,</span><br><span class="line">             &amp;gEfiGlobalVariableGuid,</span><br><span class="line">             &amp;Size,</span><br><span class="line">             &amp;OsIndications</span><br><span class="line">             );</span><br><span class="line">  if (!EFI_ERROR (Status) &amp;&amp; (OsIndications &amp; EFI_OS_INDICATIONS_FILE_CAPSULE_DELIVERY_SUPPORTED)) &#123;</span><br><span class="line">    if (FeaturePcdGet (PcdH2OBdsCpReadyToBootBeforeSupported)) &#123;</span><br><span class="line">      //</span><br><span class="line">      // Setup the capsule update procedure right before ready to boot event</span><br><span class="line">      // Ues of TPL_CALLBACK-1 to make the USB hot-plug can work properly as it</span><br><span class="line">      // is using TPL_CALLBACK level</span><br><span class="line">      //</span><br><span class="line">      Status = H2OCpRegisterHandler (</span><br><span class="line">                 &amp;gH2OBdsCpReadyToBootBeforeGuid,</span><br><span class="line">                 TriggerCapsuleUpdate,</span><br><span class="line">                 H2O_CP_MEDIUM_LOW,</span><br><span class="line">                 &amp;CpHandle</span><br><span class="line">                 );</span><br><span class="line">      if (EFI_ERROR (Status)) &#123;</span><br><span class="line">        DEBUG_CP ((DEBUG_ERROR, &quot;Checkpoint Register Fail: %g (%r)\n&quot;, &amp;gH2OBdsCpReadyToBootBeforeGuid, Status));</span><br><span class="line">        return Status;</span><br><span class="line">      &#125;</span><br><span class="line">      DEBUG_CP ((DEBUG_INFO, &quot;Checkpoint Registered: %g (%r)\n&quot;, &amp;gH2OBdsCpReadyToBootBeforeGuid, Status));</span><br><span class="line">    &#125;</span><br><span class="line">    if (FeaturePcdGet (PcdH2OBiosUpdateFaultToleranceEnabled)) &#123;</span><br><span class="line">      //</span><br><span class="line">      // Capsules are required to be performed before end of dxe.</span><br><span class="line">      //</span><br><span class="line">      if (FeaturePcdGet (PcdH2OBdsCpEndOfDxeBeforeSupported)) &#123;</span><br><span class="line">        Status = H2OCpRegisterHandler (</span><br><span class="line">                   &amp;gH2OBdsCpEndOfDxeBeforeGuid,</span><br><span class="line">                   TriggerCapsuleUpdate,</span><br><span class="line">                   H2O_CP_MEDIUM_LOW,</span><br><span class="line">                   &amp;CpHandle</span><br><span class="line">                   );</span><br><span class="line">        if (EFI_ERROR (Status)) &#123;</span><br><span class="line">          DEBUG_CP ((DEBUG_ERROR, &quot;Checkpoint Register Fail: %g (%r)\n&quot;, &amp;gH2OBdsCpEndOfDxeBeforeGuid, Status));</span><br><span class="line">          return Status;</span><br><span class="line">        &#125;</span><br><span class="line">        DEBUG_CP ((DEBUG_INFO, &quot;Checkpoint Registered: %g (%r)\n&quot;, &amp;gH2OBdsCpEndOfDxeBeforeGuid, Status));</span><br><span class="line">      &#125;</span><br><span class="line">    &#125;</span><br><span class="line">  &#125;</span><br><span class="line">  return EFI_SUCCESS;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure></div>
+
+<p>这个函数会获取OS 设置的variable 值OsIndications，</p>
+<p> if (!EFI_ERROR (Status) &amp;&amp; (OsIndications &amp; EFI_OS_INDICATIONS_FILE_CAPSULE_DELIVERY_SUPPORTED)) {</p>
+<p>上面语句判断值是否传递进来，然后根据设置挂载函数TriggerCapsuleUpdate到ReadyToBootBefore<br><img  
+                     lazyload
+                     src="/images/loading.svg"
+                     data-src="/../images/%E5%9F%BA%E4%BA%8Einsyde-BIOS-%E7%9A%84OTA-%E5%8D%87%E7%BA%A7/image-20261203090054264.png"
+                      alt="image-20261203090054264"
+                ></p>
+<p>挂载函数TriggerCapsuleUpdate到EndOfDxeBefore</p>
+<p><img  
+                     lazyload
+                     src="/images/loading.svg"
+                     data-src="/../images/%E5%9F%BA%E4%BA%8Einsyde-BIOS-%E7%9A%84OTA-%E5%8D%87%E7%BA%A7/image-20261203090014037.png"
+                      alt="image-20261203090014037"
+                ></p>
+<p>挂在更新函数，BIOS 继续运行到BDS 阶段：</p>
+<p>在bdsentry.c 的BdsEntry 函数内，调用该handle(通过GUID 指定的函数)：</p>
+<p><img  
+                     lazyload
+                     src="/images/loading.svg"
+                     data-src="/../images/%E5%9F%BA%E4%BA%8Einsyde-BIOS-%E7%9A%84OTA-%E5%8D%87%E7%BA%A7/image-20261203090342948.png"
+                      alt="image-20261203090342948"
+                ></p>
+<p>在这个阶段，TriggerCapsuleUpdate 函数真正开始被执行。</p>
+<p><strong>执行环境的设置：</strong></p>
+<p>BIOS 烧录本质是通过触发SMI 在SMM 环境下执行TOPSWAP，那么一定需要准备对应的环境，同时，intel 平台提供FRRR 保护措施，在刷BIOS 之前需要关闭该功能：</p>
+<p>PEI阶段：在Bootmode.c当中的UpdateBootMode 函数，有如下代码：</p>
+<p><img  
+                     lazyload
+                     src="/images/loading.svg"
+                     data-src="/../images/%E5%9F%BA%E4%BA%8Einsyde-BIOS-%E7%9A%84OTA-%E5%8D%87%E7%BA%A7/image-20261203091932674.png"
+                      alt="image-20261203091932674"
+                ></p>
+<p>checkcapsuleupdate 函数会去检查ESP是否存在新的capsule存在（OS 下投放的capsule文件），如果有，则会变更bootmode为BOOT_ON_FLASH_UPDATE</p>
+<p>写保护解除：</p>
+<p> PeiPchPolicyUpdate.c文件当中有执行<code>IsBiosUpdateRequired</code> 函数，这个函数被多次调用，其目的是为了解除写保护：</p>
+<p><img  
+                     lazyload
+                     src="/images/loading.svg"
+                     data-src="/../images/%E5%9F%BA%E4%BA%8Einsyde-BIOS-%E7%9A%84OTA-%E5%8D%87%E7%BA%A7/image-20261203092918346.png"
+                      alt="image-20261203092918346"
+                ></p>
+<p>PchBiosLock &#x3D; 0     PchLockDownBiosInterface &#x3D; FALSE      BIOS 写保护打开</p>
+<p><img  
+                     lazyload
+                     src="/images/loading.svg"
+                     data-src="/../images/%E5%9F%BA%E4%BA%8Einsyde-BIOS-%E7%9A%84OTA-%E5%8D%87%E7%BA%A7/image-20261203093032943.png"
+                      alt="image-20261203093032943"
+                ></p>
+<p>FRRR 关闭</p>
+<p><img  
+                     lazyload
+                     src="/images/loading.svg"
+                     data-src="/../images/%E5%9F%BA%E4%BA%8Einsyde-BIOS-%E7%9A%84OTA-%E5%8D%87%E7%BA%A7/image-20261203093049241.png"
+                      alt="image-20261203093049241"
+                ></p>
+<p>RTC 相关锁关闭，防止硬件烧录访问被拒</p>
+<p><em><strong>IsBiosUpdateRequired</strong></em></p>
+<div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br></pre></td><td class="code"><pre><span class="line">STATIC</span><br><span class="line">BOOLEAN</span><br><span class="line">IsBiosUpdateRequired (</span><br><span class="line">  VOID</span><br><span class="line">  )</span><br><span class="line">&#123;</span><br><span class="line">  EFI_HOB_GUID_TYPE               *GuidHob;</span><br><span class="line">  SYSTEM_FIRMWARE_COMPONENT       UpdatingComponent;</span><br><span class="line"></span><br><span class="line">  GuidHob                 = NULL;</span><br><span class="line">  UpdatingComponent       = 0xFF;</span><br><span class="line"></span><br><span class="line">  GuidHob = GetFirstGuidHob (&amp;gSysFwUpdateProgressGuid);</span><br><span class="line">//[-start-200605-IB10860343-modify]//</span><br><span class="line">  if (((GetBootModeHob () == BOOT_ON_FLASH_UPDATE) &amp;&amp; IsFmpCapsuleForBiosUpdateDetected (&amp;UpdatingComponent)) || \</span><br><span class="line">      (SpiIsTopSwapEnabled ()) || \</span><br><span class="line">      ((GuidHob != NULL) &amp;&amp; \</span><br><span class="line">       ((((SYSTEM_FIRMWARE_UPDATE_PROGRESS *) GET_GUID_HOB_DATA (GuidHob))-&gt;Component == UpdatingBios) || \</span><br><span class="line">       (((SYSTEM_FIRMWARE_UPDATE_PROGRESS *) GET_GUID_HOB_DATA (GuidHob))-&gt;Component == UpdatingBtGAcm) || \</span><br><span class="line">       (((SYSTEM_FIRMWARE_UPDATE_PROGRESS *) GET_GUID_HOB_DATA (GuidHob))-&gt;Component == UpdatinguCode) || \</span><br><span class="line">       (((SYSTEM_FIRMWARE_UPDATE_PROGRESS *) GET_GUID_HOB_DATA (GuidHob))-&gt;Component == UpdatingResiliency))) ||</span><br><span class="line">       IsSystemFirmwareUpdatePending ()) &#123;</span><br><span class="line">//[-end-200605-IB10860343-modify]//</span><br><span class="line">    //</span><br><span class="line">    // Build gSkipBiosLockForSysFwUpdateGuid HOB if it does not exist.</span><br><span class="line">    //</span><br><span class="line">    GuidHob = GetFirstGuidHob (&amp;gSkipBiosLockForSysFwUpdateGuid);</span><br><span class="line">    if (GuidHob == NULL) &#123;</span><br><span class="line">      DEBUG ((DEBUG_INFO, &quot;Build gSkipBiosLockForSysFwUpdateGuid HOB to reset system before EndOfDxe\n&quot;));</span><br><span class="line">      BuildGuidHob (&amp;gSkipBiosLockForSysFwUpdateGuid, 0);</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    return TRUE;</span><br><span class="line">  &#125;</span><br><span class="line"></span><br><span class="line">  return FALSE;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure></div>
+
+<p>这个函数有注册gSkipBiosLockForSysFwUpdateGuid 的hob，该hob在后续是能topswap 会被用上：</p>
+<p><img  
+                     lazyload
+                     src="/images/loading.svg"
+                     data-src="/../images/%E5%9F%BA%E4%BA%8Einsyde-BIOS-%E7%9A%84OTA-%E5%8D%87%E7%BA%A7/image-20261203134704895.png"
+                      alt="image-20261203134704895"
+                ></p>
+<p>PEI 阶段完成上述的烧录配置工作，后续进入到DXE 阶段：</p>
+<p>DXE 会明确烧录BIOS 的动作，谁来写，写给谁，何时写三个动作，关于固件升级，UEFI 有标准协议FMP</p>
+<p><strong>FMP &#x3D; Firmware Management Protocol（固件管理协议）</strong>，是 UEFI 规范定义的一套标准协议（属于 EFI 2.x），目的是让操作系统或固件代码用<strong>同一种方式</strong>去查询、检查、更新各种设备的固件<br>fmp 的作用：没有 FMP 时，刷 BIOS 要一套代码、刷网卡固件要另一套、刷 Thunderbolt Retimer 又是一套。FMP 把”固件”抽象成一个可管理的对象：每个固件暴露一个 FMP 协议实例，外面统一通过 GetImageInfo &#x2F; SetImage &#x2F; CheckImage 等标准方法操作它。另外配合 ESRT（EFI System Resource Table）让 OS 知道系统里有哪些可更新固件、当前版本是多少。</p>
+<p><strong>谁来写：</strong></p>
+<p>DXE driver FmpDxeEntryPoint  通过调用InstallFmpInstance() 函数安装FMP 协议，产生可一个可调用的 <code>gEfiFirmwareManagementProtocolGuid</code> 实例</p>
+<p>提供<strong>写的能力</strong>——把通用的 FMP 标准接口接到本工程的 BIOS 烧录实现上，并附带验签、LSV、进度、上锁策略</p>
+<p><strong>写给谁：</strong></p>
+<p>DxeCapsuleLibConstructor，在DxeCapsuleLib.inf 的宿主驱动（CapsuleRuntimeDxe.inf&#x2F;CapsuleLoaderTriggerDxe.inf）被加载时被调用，目的是建共享表 + 注册 FMP Protocol Notify。这个动作提供<strong>路由能力</strong>——把 capsule 头部的 <code>CapsuleGuid</code> 翻译成具体 FMP 实例指针。</p>
+<p><strong>何时写：</strong></p>
+<p>CapsuleLoaderTriggerEntryPoint 的驱动调用<strong>CapsuleLoaderTriggerDxe</strong> ，核心目的是把<code>TriggerCapsuleUpdate</code> 挂在检查点上</p>
+<p>这个函数在读 <code>OsIndications</code>，只有 file capsule 位被置上才继续。用H2OCpRegisterHandler（insyde 定义的注册函数）将TriggerCapsuleUpdate 挂在到ReadyToBootBefore和EndOfDxeBefore</p>
+<p>当进入BDS 阶段的时候，TriggerCapsuleUpdate函数被执行的时候，会调用ProcessCapsuleImage 串起前面几个FMP 的协议动作。</p>
+<p>进入BDS 阶段：</p>
+<p><strong>核心升级函数：TriggerCapsuleUpdate</strong></p>
+<ol>
+<li><p>H2OCpUnregisterHandler (Handle); 函数，注销自身痕迹，即使在本次开机里被多次触发也只运行一次（安全保护机制）</p>
+</li>
+<li><p>定位 ESP — 找到capsule所在的分区<br>拿到 ESP 根目录的 <code>EFI_FILE_HANDLE</code>。 &#96;GetSystemRootInfo()有两级策略：</p>
+<p>  2.1  先 <code>GetSystemRootInfoFromCurrentBootOption()</code>从当前启动项的 Device Path 反推 ESP，再用 <code>HaveCapsuleImageFile()</code> 确认里面真有 capsule；</p>
+<p>  2.2  失败则 <code>GetSystemRootInfoFromFileSystems()</code> 遍历所有 FAT 文件系统去找。</p>
+</li>
+</ol>
+<div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">Status = GetSystemRootInfo (&amp;SysRootDevicePath, &amp;SysRootHandle);</span><br><span class="line">if (EFI_ERROR (Status) || SysRootHandle == NULL) &#123;</span><br><span class="line">  return;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure></div>
+
+<ol start="3">
+<li><p>枚举目录，读出所有capsule 目录下的文件：</p>
+<div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br></pre></td><td class="code"><pre><span class="line">Status = SysRootHandle-&gt;Open (</span><br><span class="line">                          SysRootHandle,</span><br><span class="line">                          &amp;CapsuleHandle,</span><br><span class="line">                          EFI_CAPSULE_FILE_PATH,</span><br><span class="line">                          EFI_FILE_MODE_READ,</span><br><span class="line">                          EFI_FILE_DIRECTORY</span><br><span class="line">                          );</span><br><span class="line">if (EFI_ERROR (Status)) &#123;</span><br><span class="line">  goto Exit;</span><br><span class="line">&#125;</span><br><span class="line">TotalCapsules = 0;</span><br><span class="line">FileInfoSize  = 0;</span><br><span class="line">Status = CapsuleHandle-&gt;GetInfo (</span><br><span class="line">                          CapsuleHandle,</span><br><span class="line">                          &amp;gEfiFileInfoGuid,</span><br><span class="line">                          &amp;FileInfoSize,</span><br><span class="line">                          NULL</span><br><span class="line">                          );</span><br><span class="line">if (Status == EFI_BUFFER_TOO_SMALL) &#123;</span><br><span class="line">  //</span><br><span class="line">  // error is expected.  getting size to allocate</span><br><span class="line">  //</span><br><span class="line">  FileInfo = AllocatePool (FileInfoSize);</span><br><span class="line">  if (!FileInfo) &#123;</span><br><span class="line">    goto Exit;</span><br><span class="line">  &#125;</span><br><span class="line">  Status = CapsuleHandle-&gt;GetInfo (</span><br><span class="line">                            CapsuleHandle,</span><br><span class="line">                            &amp;gEfiFileInfoGuid,</span><br><span class="line">                            &amp;FileInfoSize,</span><br><span class="line">                            FileInfo</span><br><span class="line">                            );</span><br><span class="line">  if (EFI_ERROR (Status)) &#123;</span><br><span class="line">    goto Exit;</span><br><span class="line">  &#125;</span><br><span class="line">  Size = (UINTN)((EFI_FILE_INFO*)FileInfo)-&gt;FileSize;</span><br><span class="line">  FreePool (FileInfo);</span><br><span class="line">  if (Size == 0) &#123;</span><br><span class="line">    goto Exit;</span><br><span class="line">  &#125;</span><br><span class="line">  FileInfo = AllocatePool (Size);</span><br><span class="line">  if (!FileInfo) &#123;</span><br><span class="line">    goto Exit;</span><br><span class="line">  &#125;</span><br><span class="line">  TotalCapsules = 0;</span><br><span class="line">  FileInfoPtr   = FileInfo;</span><br><span class="line">  do &#123;</span><br><span class="line">    FileInfoSize = Size;</span><br><span class="line">    Status = CapsuleHandle-&gt;Read (</span><br><span class="line">                              CapsuleHandle,</span><br><span class="line">                              &amp;FileInfoSize,</span><br><span class="line">                              FileInfoPtr</span><br><span class="line">                              );</span><br><span class="line">    if (!EFI_ERROR (Status) &amp;&amp; FileInfoSize &gt; 0) &#123;</span><br><span class="line">      if (!(((EFI_FILE_INFO*)FileInfoPtr)-&gt;Attribute &amp; EFI_FILE_DIRECTORY) &amp;&amp; ((EFI_FILE_INFO*)FileInfoPtr)-&gt;FileSize &gt; 0) &#123;</span><br><span class="line">        if (CapsuleFileInfo == NULL) &#123;</span><br><span class="line">          CapsuleFileInfo = AllocatePool (sizeof (EFI_FILE_INFO*) * (UINTN)DivU64x32((UINT64)Size, SIZE_OF_EFI_FILE_INFO));</span><br><span class="line">          if (CapsuleFileInfo == NULL) &#123;</span><br><span class="line">            goto Exit;</span><br><span class="line">          &#125;</span><br><span class="line">        &#125;</span><br><span class="line">        CapsuleFileInfo[TotalCapsules ++] = (EFI_FILE_INFO*)FileInfoPtr;</span><br><span class="line">        FileInfoPtr += FileInfoSize;</span><br><span class="line">      &#125;</span><br><span class="line">    &#125;</span><br><span class="line">  &#125; while (FileInfoSize != 0);</span><br><span class="line">  CapsuleHandle-&gt;Close (CapsuleHandle);</span><br><span class="line">  CapsuleHandle = NULL;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure></div>
+
+<p>把目录里所有”非目录且非空”的文件收集成指针数组。</p>
+</li>
+<li><p>空目录检查 + 排序</p>
+<div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line">if (TotalCapsules == 0) &#123;</span><br><span class="line">  //</span><br><span class="line">  // No any capsule file in the EFI_CAPSULE_FILE_PATH directory</span><br><span class="line">  //</span><br><span class="line">  goto Exit;</span><br><span class="line">&#125;</span><br><span class="line">//</span><br><span class="line">// Sort the capsule file list</span><br><span class="line">//</span><br><span class="line">qsort (CapsuleFileInfo, TotalCapsules, sizeof (EFI_FILE_INFO*), FileNameComparsion);</span><br></pre></td></tr></table></figure></div>
+
+<p><code>TotalCapsules==0</code> 时跳到 Exit 做清理。<code>qsort</code> 用 <code>FileNameComparsion()</code>按文件名排序——<strong>保证多个包的处理顺序确定、可复现</strong>，这对升级这种敏感操作很重要。</p>
+<ol start="5">
+<li><p>核心循环 — 逐个投递 capsule</p>
+<div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br></pre></td><td class="code"><pre><span class="line">for (Index = 0, CapsuleHandle = NULL; Index &lt; TotalCapsules; Index ++) &#123;</span><br><span class="line">  UnicodeSPrint (CapsuleImagePath, MAX_STRING_LENGTH, L&quot;%s\\%s&quot;, EFI_CAPSULE_FILE_PATH, CapsuleFileInfo[Index]-&gt;FileName);</span><br><span class="line">  Status = SysRootHandle-&gt;Open (</span><br><span class="line">                            SysRootHandle,</span><br><span class="line">                            &amp;CapsuleHandle,</span><br><span class="line">                            CapsuleImagePath,</span><br><span class="line">                            EFI_FILE_MODE_WRITE | EFI_FILE_MODE_READ,</span><br><span class="line">                            EFI_FILE_ARCHIVE</span><br><span class="line">                            );</span><br><span class="line">  if (EFI_ERROR (Status)) &#123;</span><br><span class="line">    goto Exit;</span><br><span class="line">  &#125;</span><br><span class="line">  FileSize = (UINTN)CapsuleFileInfo[Index]-&gt;FileSize;</span><br><span class="line">  Capsule = AllocatePool (FileSize);</span><br><span class="line">  if (Capsule == NULL) &#123;</span><br><span class="line">    goto Exit;</span><br><span class="line">  &#125;</span><br><span class="line">  Status = CapsuleHandle-&gt;Read (</span><br><span class="line">                            CapsuleHandle,</span><br><span class="line">                            &amp;FileSize,</span><br><span class="line">                            (VOID*)Capsule</span><br><span class="line">                            );</span><br><span class="line">  if (!EFI_ERROR (Status)) &#123;</span><br><span class="line">    //</span><br><span class="line">    // Clear the Flags in capsule header as no flags allowed in file capsule according to UEFI 2.4B spec 7.5.5</span><br><span class="line">    //</span><br><span class="line">    Capsule-&gt;Flags = 0;</span><br><span class="line">    //</span><br><span class="line">    // Process capsule image</span><br><span class="line">    //</span><br><span class="line">    Status = ProcessCapsuleImage (Capsule);</span><br><span class="line">      </span><br><span class="line">    if (CompareGuid (&amp;(Capsule-&gt;CapsuleGuid), (EFI_GUID *)PcdGetPtr (PcdH2OEsrtSystemFirmwareGuid)) || CompareGuid(&amp;(Capsule-&gt;CapsuleGuid), (EFI_GUID *)PcdGetPtr (PcdWindowsTbtRetimer1FirmwareCapsuleGuid))) &#123;</span><br><span class="line">      NeedFlashEC = TRUE;</span><br><span class="line">    &#125; else &#123;</span><br><span class="line">      NeedFlashEC = FALSE;</span><br><span class="line">    &#125;</span><br><span class="line">      </span><br><span class="line">    if (CompareGuid (&amp;Capsule-&gt;CapsuleGuid, &amp;gWindowsUxCapsuleGuid)) &#123;</span><br><span class="line">      //</span><br><span class="line">      // Delete UX file after all capsules processed</span><br><span class="line">      //</span><br><span class="line">      UxCapsuleHandle = CapsuleHandle;</span><br><span class="line">    &#125; else &#123;</span><br><span class="line">      //</span><br><span class="line">      // Delete the file after process capsule</span><br><span class="line">      //</span><br><span class="line">      CapsuleHandle-&gt;Delete (CapsuleHandle);</span><br><span class="line">      //</span><br><span class="line">      // Perform system reset to make the new firmware take effect before processing the next capsule.</span><br><span class="line">      // No need to reset system after processing UX capsule; for the rest, reset system whether processing capsule was success or not.</span><br><span class="line">      //</span><br><span class="line">      if (Index + 1 &lt; TotalCapsules) &#123;</span><br><span class="line">        gRT-&gt;ResetSystem (EfiResetCold, EFI_SUCCESS, 0, NULL);</span><br><span class="line">      &#125;</span><br><span class="line">    &#125;</span><br><span class="line">    //</span><br><span class="line">    // Always reset system whether process capsule success or not</span><br><span class="line">    //</span><br><span class="line">    ResetNeeded = TRUE;</span><br><span class="line">  &#125; else &#123;</span><br><span class="line">    //</span><br><span class="line">    // Close the file when read failed</span><br><span class="line">    //</span><br><span class="line">    CapsuleHandle-&gt;Close (CapsuleHandle);</span><br><span class="line">  &#125;</span><br><span class="line">  FreePool (Capsule);</span><br><span class="line">  CapsuleHandle = NULL;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure></div>
+
+<p>Open 文件 (WRITE|READ + ARCHIVE)<br>AllocatePool → Read 整包到内存<br><strong>Capsule-&gt;Flags</strong> &#x3D; 0<br>ProcessCapsuleImage (路由 FMP → 验签 → 烧录 → 进度)<br>是不是 UX capsule?gWindowsUxCapsuleGuid<br>UX: 暂存句柄最后删；其他: Delete       有后续包 → 立即冷重启再处理下一个<br><strong>完成”投递 → 校验 → 烧录”的实际动作，并妥善处理多包场景。</strong></p>
+<ol start="6">
+<li><p>Exit 收尾 — 清现场，所有路径必经</p>
+<div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br></pre></td><td class="code"><pre><span class="line">Exit:</span><br><span class="line">  //</span><br><span class="line">  // Erase the EFI_OS_INDICATIONS_FILE_CAPSULE_DELIVERY_SUPPORTED in</span><br><span class="line">  // OsIndications variable after capsules processed.</span><br><span class="line">  //</span><br><span class="line">  Size          = sizeof(UINT64);</span><br><span class="line">  OsIndications = 0;</span><br><span class="line">  Status = CommonGetVariable (</span><br><span class="line">             L&quot;OsIndications&quot;,</span><br><span class="line">             &amp;gEfiGlobalVariableGuid,</span><br><span class="line">             &amp;Size,</span><br><span class="line">             &amp;OsIndications</span><br><span class="line">             );</span><br><span class="line">  if (!EFI_ERROR (Status)) &#123;</span><br><span class="line">    OsIndications &amp;= ~(UINTN)(EFI_OS_INDICATIONS_FILE_CAPSULE_DELIVERY_SUPPORTED);</span><br><span class="line">    Status = CommonSetVariable (</span><br><span class="line">               L&quot;OsIndications&quot;,</span><br><span class="line">               &amp;gEfiGlobalVariableGuid,</span><br><span class="line">               EFI_VARIABLE_BOOTSERVICE_ACCESS | EFI_VARIABLE_RUNTIME_ACCESS | EFI_VARIABLE_NON_VOLATILE,</span><br><span class="line">               sizeof(UINT64),</span><br><span class="line">               &amp;OsIndications</span><br><span class="line">               );</span><br><span class="line">  &#125;</span><br><span class="line">  if (UxCapsuleHandle != NULL) &#123;</span><br><span class="line">    UxCapsuleHandle-&gt;Delete (UxCapsuleHandle);</span><br><span class="line">  &#125;</span><br><span class="line">  if (!IsFirmwareUpdateResiliencyEnabled ()) &#123;</span><br><span class="line">    ClearFirmwareUpdateProgress ();</span><br><span class="line">    ResetNeeded = TRUE;</span><br><span class="line">  &#125;</span><br><span class="line">  if (FileInfo != NULL) &#123;</span><br><span class="line">    FreePool (FileInfo);</span><br><span class="line">  &#125;</span><br><span class="line">  if (CapsuleFileInfo != NULL) &#123;</span><br><span class="line">    FreePool (CapsuleFileInfo);</span><br><span class="line">  &#125;</span><br><span class="line">  if (SysRootHandle != NULL) &#123;</span><br><span class="line">    SysRootHandle-&gt;Close (SysRootHandle);</span><br><span class="line">  &#125;</span><br><span class="line">  if (CapsuleHandle != NULL) &#123;</span><br><span class="line">    CapsuleHandle-&gt;Close (CapsuleHandle);</span><br><span class="line">  &#125;</span><br></pre></td></tr></table></figure></div>
+
+<p>所有 <code>goto Exit</code> 的错误路径都汇聚到这里，<strong>保证flag一定被清</strong>，这是防止死循环的关键设计。 </p>
+<ol start="7">
+<li><p>根据条件实现冷重启:</p>
+<p>让新固件生效。只要处理过 capsule 就需要重启；容错开启时由下次开机的 <code>BiosUpdateFaultToleranceDxe</code> 判断成功&#x2F;失败并决定同步或回滚。</p>
+</li>
+</ol>
+</li>
+</ol>
+</li>
+</ol>
+</li>
+</ol>
+<p>TriggerCapsuleUpdate 函数相当于是一个总的调度器，他最终把每一个包交接给了ProcessCapsuleImage 函数完成烧录</p>
+<p><strong>ProcessCapsuleImage</strong></p>
+<p><img  
+                     lazyload
+                     src="/images/loading.svg"
+                     data-src="/../images/%E5%9F%BA%E4%BA%8Einsyde-BIOS-%E7%9A%84OTA-%E5%8D%87%E7%BA%A7/image-20261203154054971.png"
+                      alt="image-20261203154054971"
+                ></p>
+<ul>
+<li><p><strong>目的</strong>：UEFI 允许”一个 capsule 里套另一个 capsule”（最典型的是 Windows 的 FMP capsule：外层 <code>CapsuleGuid = gEfiFmpCapsuleGuid</code>，内层才是各设备的 payload）。这一步先”往里看一层”，决定后面按内层还是外层路由。</p>
+<p>InternalProcessCapsuleImage 函数 调用GetSupportedFmp函数：GUID 匹配的核心算法</p>
+<p><img  
+                     lazyload
+                     src="/images/loading.svg"
+                     data-src="/../images/%E5%9F%BA%E4%BA%8Einsyde-BIOS-%E7%9A%84OTA-%E5%8D%87%E7%BA%A7/image-20261203155203780.png"
+                      alt="image-20261203155203780"
+                ></p>
+<ul>
+<li><strong>目的</strong>：把 capsule 头部的 <code>CapsuleGuid</code> 翻译成具体的 FMP 实例指针 + 索引 + 属性 + 描述符——这就是”路由”的全部产出。</li>
+</ul>
+</li>
+</ul>
+<p>InternalProcessCapsuleImage 的流程逻辑：</p>
+<p>分支1：</p>
+<p><img  
+                     lazyload
+                     src="/images/loading.svg"
+                     data-src="/../images/%E5%9F%BA%E4%BA%8Einsyde-BIOS-%E7%9A%84OTA-%E5%8D%87%E7%BA%A7/image-20261203155323660.png"
+                      alt="image-20261203155323660"
+                ></p>
+<ul>
+<li><p><strong>目的</strong>：这是 <strong>OS 运行时调用 <code>gRT-&gt;UpdateCapsule()</code> 走的路</strong>——固件当时正在被 OS 接管，不能直接写 Flash，所以先把 capsule 存到 ESP、置 <code>OsIndications</code>，等重启后再由 <code>TriggerCapsuleUpdate</code> 处理。</p>
+<p>分支2：</p>
+</li>
+</ul>
+<div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br></pre></td><td class="code"><pre><span class="line">&#125; else &#123;</span><br><span class="line">  AbortReason = NULL;</span><br><span class="line">  //</span><br><span class="line">  // Install gH2OCapsuleUpdateProgressProtocolGuid protocol for tool side to send capsule update</span><br><span class="line">  // percentage to BIOS.</span><br><span class="line">  //</span><br><span class="line">  if (CompareGuid (&amp;ImageDescriptor-&gt;ImageTypeId, &amp;gWindowsUxCapsuleGuid)) &#123;</span><br><span class="line">    SetWinUxCapsuleAvailable ();</span><br><span class="line">  &#125;</span><br><span class="line">  Handle = NULL;</span><br><span class="line">  if (IsWinUxCapsuleAvaiable () || !IsH2OFFTCapsule (CapsuleHeader)) &#123;</span><br><span class="line">    mCapsuleUpdateProgressProtocol.CapsuleUpdateProgress = CapsuleUpdateProgress;</span><br><span class="line">    CopyGuid (&amp;mCapsuleUpdateProgressProtocol.FwClass, &amp;ImageDescriptor-&gt;ImageTypeId);</span><br><span class="line">    Status = gBS-&gt;InstallProtocolInterface (</span><br><span class="line">                    &amp;Handle,</span><br><span class="line">                    &amp;gH2OCapsuleUpdateProgressProtocolGuid,</span><br><span class="line">                    EFI_NATIVE_INTERFACE,</span><br><span class="line">                    &amp;mCapsuleUpdateProgressProtocol</span><br><span class="line">                    );</span><br><span class="line">    if (EFI_ERROR (Status)) &#123;</span><br><span class="line">      return Status;</span><br><span class="line">    &#125;</span><br><span class="line">  &#125;</span><br><span class="line">  //</span><br><span class="line">  // Update capsule now</span><br><span class="line">  //</span><br><span class="line">  Status = Fmp-&gt;SetImage (</span><br><span class="line">                  Fmp,</span><br><span class="line">                  FmpImageIndex,</span><br><span class="line">                  CapsuleHeader,</span><br><span class="line">                  CapsuleHeader-&gt;CapsuleImageSize,</span><br><span class="line">                  NULL,</span><br><span class="line">                  CapsuleUpdateProgress,</span><br><span class="line">                  &amp;AbortReason</span><br><span class="line">                  );</span><br><span class="line">  if (Handle != NULL) &#123;</span><br><span class="line">    //</span><br><span class="line">    // Uninstall gH2OCapsuleUpdateProgressProtocolGuid protocol to prevent from system has multiple</span><br><span class="line">    // gH2OCapsuleUpdateProgressProtocolGuid protocol instances.</span><br><span class="line">    //</span><br><span class="line">    Status = gBS-&gt;UninstallProtocolInterface (</span><br><span class="line">                    Handle,</span><br><span class="line">                    &amp;gH2OCapsuleUpdateProgressProtocolGuid,</span><br><span class="line">                    &amp;mCapsuleUpdateProgressProtocol</span><br><span class="line">                    );</span><br><span class="line">  &#125;</span><br><span class="line">  if (AbortReason != NULL) &#123;</span><br><span class="line">    DEBUG ((EFI_D_ERROR, &quot;%s\n&quot;, AbortReason));</span><br><span class="line">    FreePool(AbortReason);</span><br><span class="line">  &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure></div>
+
+<p>为工具侧安装 <code>gH2OCapsuleUpdateProgressProtocolGuid</code> 进度协议，并把 <code>FwClass</code> 填成刚匹配到的 <code>ImageTypeId</code>——这样 UI 知道进度是哪个固件在刷。，从Fmp-&gt;SetImage()<strong>起，控制权离开 <code>DxeCapsuleLib</code>，进入 <code>FmpDxe</code> 做验签。</strong></p>
+<p>刷完立刻卸载进度协议，避免系统里残留多个实例。</p>
+<p><strong><code>SetTheImage</code></strong>   <strong>所有 FMP 设备共用的”安全闸门”</strong>，符合UEFI 的标准协议：</p>
+<p>其目的是<strong>确认包可信、版本合法、供电安全后，剥去协议外壳，把干净的镜像交给具体设备去烧。</strong></p>
+<p>验签完成后，需要对BIOS 设备层准备，函数实现在FmpDeviceSetImageWithStatus</p>
+<p>作用<strong>确认镜像确实是 BIOS、准备好备份与续刷现场，然后把干净的镜像和进度区间交给烧录阶段</strong></p>
+<h4 id="最终的烧录动作："><a href="#最终的烧录动作：" class="headerlink" title="最终的烧录动作："></a>最终的烧录动作：</h4><p><img  
+                     lazyload
+                     src="/images/loading.svg"
+                     data-src="/../images/%E5%9F%BA%E4%BA%8Einsyde-BIOS-%E7%9A%84OTA-%E5%8D%87%E7%BA%A7/image-20261203162001545.png"
+                      alt="image-20261203162001545"
+                ></p>
+<ol>
+<li>入口调度 — <code>PerformBiosUpdateByConfigData()</code></li>
+</ol>
+<ul>
+<li><strong>目的</strong>：阶段 F 把镜像、续刷起点、进度区间 <code>(5,99)</code> 交进来的总调度入口，统筹整段 G。</li>
+<li><strong>代码</strong>：<code>BiosUpdateHelpersLib/BiosUpdateHelpersLib.c</code>，由 <code>FmpDeviceLibBios.c</code> 调用。</li>
+<li><strong>实现</strong>：它是分段循环的宿主——先调用②解析配置，再从续刷起点逐段循环执行③④⑤，最后⑦收尾。</li>
+</ul>
+<ol start="2">
+<li>解析配置 — <code>ExtractUpdateImageByConfigFile()</code></li>
+</ol>
+<ul>
+<li><strong>目的</strong>：把 FMP payload 里的 BIOS 镜像切成若干”可写段”，每段明确 Flash 地址、镜像偏移、长度。</li>
+<li><strong>代码</strong>：<code>BiosUpdateHelpersLib/BiosUpdateHelpersLib.c</code></li>
+<li><strong>实现</strong>：解析 <code>BiosUpdateConfig.ini</code> 得到 3 段 <code>BiosIbbR / BiosIbb / BiosObb</code>，提取完整 BIOS 镜像与 BGUP 脚本，并对每段的 <code>ImageOffset + Length</code> 做边界检查，越界即拒绝。</li>
+</ul>
+<ol start="3">
+<li><p>进度落盘 — <code>SetUpdateProgress()</code></p>
+<ul>
+<li><strong>目的</strong>：每段写入前把”刷到第几段”记进 NVRAM，供掉电后判断续刷起点。</li>
+<li><strong>代码</strong>：<code>SeamlessRecoverySupportLib/SeamlessRecoverySupportLib.c</code>（不是 BiosUpdateHelpersLib）。</li>
+<li><strong>实现</strong>：由①在循环体内调用，写入进度组件 <code>UpdatingBios</code> 和段索引 <code>Index</code>。</li>
+</ul>
+</li>
+<li><p>TopSwap 翻转 — <code>TopSwapControl()</code></p>
+<ul>
+<li><strong>目的</strong>：擦写 BootBlock 前翻转映射，让 CPU 从备份 BootBlock 取指，避免”擦掉自己正在执行的代码”。</li>
+<li><strong>代码</strong>：<code>BiosUpdateHelpersLib/BiosUpdateHelpersLib.c</code>。</li>
+<li><strong>实现</strong>：通过 <code>IoWrite8</code> 写 APM 口触发 SMI，由 SMM 完成翻转；写入段为 <code>BiosIbbR</code>（容灾开）或 <code>BiosIbb</code>（容灾关）时置 <code>TRUE</code>，写完置 <code>FALSE</code>。BIOS Guard 路径下直接返回，翻转交给 ACM 脚本。</li>
+</ul>
+</li>
+<li><p>写盘选择 — <code>UpdateBiosFirmware()</code></p>
+<ul>
+<li><strong>目的</strong>：根据 <code>mBiosGuardEnabled</code> 在两条写路径间二选一。</li>
+<li><strong>代码</strong>：<code>PlatformFlashAccessLib/PlatformFlashAccessLib.c</code></li>
+<li><strong>实现</strong>：<code>TRUE</code> 走⑥b 的 <code>PerformBiosGuardUpdate()</code>，<code>FALSE</code> 走⑥a 的 <code>SpiFlashUpdate()</code>。</li>
+</ul>
+</li>
+<li><p>两条写路径 — 都在 <code>PlatformFlashAccessLib.c</code></p>
+<ul>
+<li><strong>⑥a <code>SpiFlashUpdate()</code> → <code>SpiFlashUpdateBlock()</code></strong>：按 4KB 分块，单块做”读比较 → 相同跳过 → 擦除 → 写入 → 回读校验”，不符返回 <code>EFI_VOLUME_CORRUPTED</code>。</li>
+<li><strong>⑥b <code>PerformBiosGuardUpdate()</code></strong>：从 HOB 取保留内存和 IoTrap，把 BGUP 脚本、镜像、证书拷进去，<code>IoRead8(IoTrap)</code> 触发 SMI 让 ACM 执行受保护写入，再读回 <code>BiosGuardStatus</code> 判成败。</li>
+</ul>
+</li>
+<li><p>收尾 — <code>ClearBiosNvData()</code></p>
+<ul>
+<li><strong>目的</strong>：成功清 BIOS 相关 NVRAM；失败则保留 TopSwap 现场让下次开机回滚。</li>
+<li><strong>代码</strong>：<code>BiosUpdateHelpersLib/BiosUpdateHelpersLib.c</code>。</li>
+<li><strong>实现</strong>：①在三段全部成功后调用；任一段失败则 <code>break</code> 跳过后续段、不恢复 TopSwap，返回错误码由阶段 F 记为 <code>UNSUCCESSFUL</code>。</li>
+</ul>
+</li>
+</ol>
+<h4 id="容错保护：掉电-失败怎么办"><a href="#容错保护：掉电-失败怎么办" class="headerlink" title="容错保护：掉电&#x2F;失败怎么办"></a>容错保护：掉电&#x2F;失败怎么办</h4><p><strong>机制一：Seamless Recovery（ESP 备份 + NVRAM 进度）</strong></p>
+<ul>
+<li><p><code>SetUpdateProgress(UpdatingBios, Index)</code>把“正在刷第几段”写入 <code>gSysFwUpdateProgressGuid</code> 下 NVRAM 变量。</p>
+</li>
+<li><p><code>CreateImageHash()</code>把新 capsule 的 SHA256 存 <code>gSysFwUpdateDigiestGuid</code>，确认备份镜像身份。</p>
+</li>
+<li><p>掉电重启后 <code>IsPreviousUpdateUnfinished()</code>发现 <code>Component != NotStarted</code>，返回 <code>PreviousProgress</code>，<code>PerformBiosUpdateByConfigData</code> 从 <code>LastUpdatingProgress</code> 继续，<strong>已写好的段不重复刷</strong>。</p>
+</li>
+<li><p>若 <code>IsFirmwareUpdateResiliencyEnabled()==FALSE</code>，&#96;TriggerCapsuleUpdate 清进度并强制冷重启，靠文件 capsule 重走完整流程。</p>
+</li>
+</ul>
+<p><strong>机制二：双 BootBlock &#x2F; TopSwap 回滚</strong> <code>BiosUpdateFaultToleranceDxe.c</code></p>
+<p><strong>目的</strong>：IBB 刷写中途掉电时 TopSwap 保持 1；下次开机 SMM 检测到后用未被动过的 PBBR 恢复 PBB，用 ESP 备份恢复 SBB，保证能启动。 注意 <code>：容错开启时 </code>TopSwapControl(TRUE)<code>发生在</code>BiosIbbR<code>阶段而非</code>BiosIbb&#96;——因为此时刷的是备份 IBB，主 BootBlock 不能被破坏。</p>
+<h4 id="烧录正常收尾动作"><a href="#烧录正常收尾动作" class="headerlink" title="烧录正常收尾动作"></a>烧录正常收尾动作</h4><p>回到 <code>TriggerCapsuleUpdate</code> 的 Exit（<code>CapsuleLoaderTriggerDxe.c</code>）：</p>
+<ol>
+<li><p>删已处理 capsule 文件，防重复刷。</p>
+</li>
+<li><p>清 <code>OsIndications</code> file capsule 位。</p>
+</li>
+<li><p>无 resiliency 时清进度并强制重启</p>
+</li>
+<li><p>EC 烧录（笔记本动作，不展开说明）</p>
+</li>
+<li><p><code>gRT-&gt;ResetSystem(EfiResetCold)</code>：<strong>不管成败都重启</strong>——成功让新 BIOS 生效，失败让容错流程接管。 设备层另有 <code>ClearBiosNvData()</code>（<code>BiosUpdateHelpersLib.c:956-1005</code>）和 <code>SetBootStateAfterCapsule()</code></p>
+</li>
+</ol>
+<p>完整流程总结：</p>
+<p><strong>OS 把签名 capsule 放进 ESP 并置旗标后重启；PEI 建立刷写通行证 HOB；BDS 在 EndOfDxeBefore 启动，<code>TriggerCapsuleUpdate</code> 经 GUID 路由找到 BIOS FMP 实例并调用 <code>SetImage</code>（&#x3D;<code>SetTheImage</code>）；后者验签&#x2F;查电源&#x2F;剥头后交给设备库，按 IBBR→IBB→OBB 三段、靠 TopSwap 保护正在执行的 BootBlock、逐块“读比较→擦→写→回读校验”（或 BIOS Guard ACM）写入 SPI Flash；进度与哈希落 NVRAM 供掉电续刷或回滚；最后清现场、一般笔记本连带刷 EC、冷重启生效。</strong></p>
+
 		</div>
 
 		
@@ -417,7 +755,7 @@
         
             <li>
                 <strong>Updated at
-                    :</strong> 2026-12-02 13:37:15
+                    :</strong> 2026-12-03 16:29:52
             </li>
         
         <li>
@@ -439,6 +777,22 @@
 		</div>
 		
 
+		
+		<ul class="post-tags-box text-lg mt-1.5 flex-wrap justify-center flex md:hidden">
+			
+			<li class="tag-item mx-0.5">
+				<a href="/tags/OTA/">#OTA</a>&nbsp;
+			</li>
+			
+			<li class="tag-item mx-0.5">
+				<a href="/tags/Notebook/">#Notebook</a>&nbsp;
+			</li>
+			
+			<li class="tag-item mx-0.5">
+				<a href="/tags/insyde/">#insyde</a>&nbsp;
+			</li>
+			
+		</ul>
 		
 
 		
