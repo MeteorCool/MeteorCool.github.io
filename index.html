@@ -637,7 +637,9 @@ OS 把签名 capsule 放 ESP 并置标志位重启 → PEI 建刷写通行证 HO
                     <div class="home-article-content markdown-body">
                         
                             
-                            
+                            事件的优先级处理函数
+CoreRaiseTpl
+123456789101112131415161718192021222324252627282930EFI_TPLEFIAPICoreRaiseTpl (  IN EFI_TPL  NewTpl  )&#123;  EFI_TPL  OldTpl;  OldTpl = gEfiCurrentTpl;  if (OldTpl &gt; NewT...
                         
                     </div>
 
@@ -651,6 +653,59 @@ OS 把签名 capsule 放 ESP 并置标志位重启 → PEI 建刷写通行证 HO
             </span>
         </span>
         
+            <span class="home-article-category">
+                <i class="fa-solid fa-folders"></i>&nbsp;
+            <ul>
+                
+                
+                    
+                        
+                        <li>
+                            <a href="/categories/BIOS/">BIOS</a>&nbsp;
+                        </li>
+                    
+                    
+                
+                    
+                        
+                            <li>></li>
+                        
+                        <li>
+                            <a href="/categories/BIOS/BIOS-Code/">BIOS Code</a>&nbsp;
+                        </li>
+                    
+                    
+                
+                    
+                        
+                            <li>></li>
+                        
+                        <li>
+                            <a href="/categories/BIOS/BIOS-Code/DXE/">DXE</a>&nbsp;
+                        </li>
+                    
+                    
+                
+            </ul>
+        </span>
+        
+        
+            <span class="home-article-tag">
+                <i class="fa-solid fa-tags"></i>&nbsp;
+                <ul>
+                    
+                        <li>
+                            
+                            <a href="/tags/Event/">Event</a>&nbsp;
+                        </li>
+                    
+                        <li>
+                            | 
+                            <a href="/tags/DXE/">DXE</a>&nbsp;
+                        </li>
+                    
+                </ul>
+            </span>
         
     </div>
 
@@ -677,7 +732,9 @@ OS 把签名 capsule 放 ESP 并置标志位重启 → PEI 建刷写通行证 HO
                     <div class="home-article-content markdown-body">
                         
                             
-                            
+                            DXE Foundation 提供了时钟中断的服务例程，但设计上 DXE Foundation 是硬件无关的，所以它不能直接操作系统时钟中断，而是依赖 Timer Architectural Protocol 来设置自己的时钟中断服务。
+注册函数位于 DxeProtocolNotify.c 的GenericProtocolNotify 函数内
+12345678910//// Do speci...
                         
                     </div>
 
@@ -691,6 +748,59 @@ OS 把签名 capsule 放 ESP 并置标志位重启 → PEI 建刷写通行证 HO
             </span>
         </span>
         
+            <span class="home-article-category">
+                <i class="fa-solid fa-folders"></i>&nbsp;
+            <ul>
+                
+                
+                    
+                        
+                        <li>
+                            <a href="/categories/BIOS/">BIOS</a>&nbsp;
+                        </li>
+                    
+                    
+                
+                    
+                        
+                            <li>></li>
+                        
+                        <li>
+                            <a href="/categories/BIOS/BIOS-Code/">BIOS Code</a>&nbsp;
+                        </li>
+                    
+                    
+                
+                    
+                        
+                            <li>></li>
+                        
+                        <li>
+                            <a href="/categories/BIOS/BIOS-Code/DXE/">DXE</a>&nbsp;
+                        </li>
+                    
+                    
+                
+            </ul>
+        </span>
+        
+        
+            <span class="home-article-tag">
+                <i class="fa-solid fa-tags"></i>&nbsp;
+                <ul>
+                    
+                        <li>
+                            
+                            <a href="/tags/Event/">Event</a>&nbsp;
+                        </li>
+                    
+                        <li>
+                            | 
+                            <a href="/tags/DXE/">DXE</a>&nbsp;
+                        </li>
+                    
+                </ul>
+            </span>
         
     </div>
 

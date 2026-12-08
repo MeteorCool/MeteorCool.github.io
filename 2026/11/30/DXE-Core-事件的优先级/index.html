@@ -94,9 +94,10 @@
 <meta property="og:locale" content="en_US">
 <meta property="og:image" content="https://meteorcool.github.io/images/redefine-og.webp">
 <meta property="article:published_time" content="2026-11-30T06:02:49.000Z">
-<meta property="article:modified_time" content="2026-11-30T06:02:49.058Z">
+<meta property="article:modified_time" content="2026-12-08T03:31:22.626Z">
 <meta property="article:author" content="Meteor Liu">
-<meta property="article:tag" content="BIOS,ARM,IPC,Notebook,Driver">
+<meta property="article:tag" content="DXE">
+<meta property="article:tag" content="Event">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:image" content="https://meteorcool.github.io/images/redefine-og.webp">
     
@@ -379,13 +380,64 @@
     
         <span class="article-date article-meta-item">
             <i class="fa-regular fa-wrench"></i>&nbsp;
-            <span class="desktop">2026-11-30 14:02:49</span>
-            <span class="mobile">2026-11-30 14:02:49</span>
+            <span class="desktop">2026-12-08 11:31:22</span>
+            <span class="mobile">2026-12-08 11:31:22</span>
             <span class="hover-info">Updated</span>
         </span>
     
 
     
+        <span class="article-categories article-meta-item">
+            <i class="fa-regular fa-folders"></i>&nbsp;
+            <ul>
+                
+                
+                    
+                        
+                        <li>
+                            <a href="/categories/BIOS/">BIOS</a>&nbsp;
+                        </li>
+                    
+                    
+                
+                    
+                        
+                            <li>></li>
+                        
+                        <li>
+                            <a href="/categories/BIOS/BIOS-Code/">BIOS Code</a>&nbsp;
+                        </li>
+                    
+                    
+                
+                    
+                        
+                            <li>></li>
+                        
+                        <li>
+                            <a href="/categories/BIOS/BIOS-Code/DXE/">DXE</a>&nbsp;
+                        </li>
+                    
+                    
+                
+            </ul>
+        </span>
+    
+    
+        <span class="article-tags article-meta-item">
+            <i class="fa-regular fa-tags"></i>&nbsp;
+            <ul>
+                
+                    <li>
+                        <a href="/tags/Event/">Event</a>&nbsp;
+                    </li>
+                
+                    <li>
+                        | <a href="/tags/DXE/">DXE</a>&nbsp;
+                    </li>
+                
+            </ul>
+        </span>
     
 
     
@@ -403,7 +455,16 @@
 
 
 		<div class="article-content markdown-body px-2 sm:px-6 md:px-8 pb-8">
-			
+			<p>事件的优先级处理函数</p>
+<p><strong>CoreRaiseTpl</strong></p>
+<div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br></pre></td><td class="code"><pre><span class="line">EFI_TPL</span><br><span class="line">EFIAPI</span><br><span class="line">CoreRaiseTpl (</span><br><span class="line">  IN EFI_TPL  NewTpl</span><br><span class="line">  )</span><br><span class="line">&#123;</span><br><span class="line">  EFI_TPL  OldTpl;</span><br><span class="line"></span><br><span class="line">  OldTpl = gEfiCurrentTpl;</span><br><span class="line">  if (OldTpl &gt; NewTpl) &#123;</span><br><span class="line">    DEBUG ((DEBUG_ERROR, &quot;FATAL ERROR - RaiseTpl with OldTpl(0x%x) &gt; NewTpl(0x%x)\n&quot;, OldTpl, NewTpl));</span><br><span class="line">    ASSERT (FALSE);</span><br><span class="line">  &#125;</span><br><span class="line"></span><br><span class="line">  ASSERT (VALID_TPL (NewTpl));</span><br><span class="line"></span><br><span class="line">  //</span><br><span class="line">  // If raising to high level, disable interrupts</span><br><span class="line">  //</span><br><span class="line">  if ((NewTpl &gt;= TPL_HIGH_LEVEL) &amp;&amp;  (OldTpl &lt; TPL_HIGH_LEVEL)) &#123;</span><br><span class="line">    CoreSetInterruptState (FALSE);</span><br><span class="line">  &#125;</span><br><span class="line"></span><br><span class="line">  //</span><br><span class="line">  // Set the new value</span><br><span class="line">  //</span><br><span class="line">  gEfiCurrentTpl = NewTpl;</span><br><span class="line"></span><br><span class="line">  return OldTpl;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure></div>
+
+<p>该函数提升当前运行程序的任务优先级到一个新的 TPL：NewTpl。首先保存了当前的TPL。接下来进行了参数检查，确保 TPL 数值的正确性。if 判断对于提升到<br>TPL_HIGH_LEVEL 的情况，调用 CoreSetInterruptState 把所有中断都关掉，时钟中断也不例外。最后 <code>gEfiCurrentTpl = NewTpl;</code>当前 TPL 被设置成了一个新值。函数返回原有的 TPL 值。</p>
+<p><strong>CoreRestoreTpl</strong></p>
+<div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br></pre></td><td class="code"><pre><span class="line">VOID</span><br><span class="line">EFIAPI</span><br><span class="line">CoreRestoreTpl (</span><br><span class="line">  IN EFI_TPL  NewTpl</span><br><span class="line">  )</span><br><span class="line">&#123;</span><br><span class="line">  EFI_TPL  OldTpl;</span><br><span class="line">  EFI_TPL  PendingTpl;</span><br><span class="line"></span><br><span class="line">  OldTpl = gEfiCurrentTpl;</span><br><span class="line">  if (NewTpl &gt; OldTpl) &#123;</span><br><span class="line">    DEBUG ((DEBUG_ERROR, &quot;FATAL ERROR - RestoreTpl with NewTpl(0x%x) &gt; OldTpl(0x%x)\n&quot;, NewTpl, OldTpl));</span><br><span class="line">    ASSERT (FALSE);</span><br><span class="line">  &#125;</span><br><span class="line"></span><br><span class="line">  ASSERT (VALID_TPL (NewTpl));</span><br><span class="line"></span><br><span class="line">  //</span><br><span class="line">  // If lowering below HIGH_LEVEL, make sure</span><br><span class="line">  // interrupts are enabled</span><br><span class="line">  //</span><br><span class="line"></span><br><span class="line">  if ((OldTpl &gt;= TPL_HIGH_LEVEL) &amp;&amp;  (NewTpl &lt; TPL_HIGH_LEVEL)) &#123;</span><br><span class="line">    gEfiCurrentTpl = TPL_HIGH_LEVEL;</span><br><span class="line">  &#125;</span><br><span class="line"></span><br><span class="line">  //</span><br><span class="line">  // Dispatch any pending events</span><br><span class="line">  //</span><br><span class="line">  while (gEventPending != 0) &#123;</span><br><span class="line">    PendingTpl = (UINTN)HighBitSet64 (gEventPending);</span><br><span class="line">    if (PendingTpl &lt;= NewTpl) &#123;</span><br><span class="line">      break;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    gEfiCurrentTpl = PendingTpl;</span><br><span class="line">    if (gEfiCurrentTpl &lt; TPL_HIGH_LEVEL) &#123;</span><br><span class="line">      CoreSetInterruptState (TRUE);</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    CoreDispatchEventNotifies (gEfiCurrentTpl);</span><br><span class="line">  &#125;</span><br><span class="line"></span><br><span class="line">  //</span><br><span class="line">  // Set the new value</span><br><span class="line">  //</span><br><span class="line"></span><br><span class="line">  gEfiCurrentTpl = NewTpl;</span><br><span class="line"></span><br><span class="line">  //</span><br><span class="line">  // If lowering below HIGH_LEVEL, make sure</span><br><span class="line">  // interrupts are enabled</span><br><span class="line">  //</span><br><span class="line">  if (gEfiCurrentTpl &lt; TPL_HIGH_LEVEL) &#123;</span><br><span class="line">    CoreSetInterruptState (TRUE);</span><br><span class="line">  &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure></div>
+
+<p>  while 循环查看所有高于即将恢复到的优先级别上的待处理事件。后面得到下一个要处理的最高级别。如果级别低于 TPL_HIGH_LEVEL，时钟中断就会被重<br>新启动。CoreSetInterruptState去调用该级别中的回调函数队列中的所有函数。<code>gEfiCurrentTpl = NewTpl;</code>设定了新的 TPL。函数的最后确定当恢复到 TPL_HIGH_LEVEL 以下时中断被打开，因为前面的待处理事件掩码gEventPending 可能为 0，即系统中没有要处理的事件，但恢复 TPL 后中断还是要被打开的。</p>
+
 		</div>
 
 		
@@ -417,7 +478,7 @@
         
             <li>
                 <strong>Updated at
-                    :</strong> 2026-11-30 14:02:49
+                    :</strong> 2026-12-08 11:31:22
             </li>
         
         <li>
@@ -439,6 +500,18 @@
 		</div>
 		
 
+		
+		<ul class="post-tags-box text-lg mt-1.5 flex-wrap justify-center flex md:hidden">
+			
+			<li class="tag-item mx-0.5">
+				<a href="/tags/Event/">#Event</a>&nbsp;
+			</li>
+			
+			<li class="tag-item mx-0.5">
+				<a href="/tags/DXE/">#DXE</a>&nbsp;
+			</li>
+			
+		</ul>
 		
 
 		

@@ -94,9 +94,10 @@
 <meta property="og:locale" content="en_US">
 <meta property="og:image" content="https://meteorcool.github.io/images/redefine-og.webp">
 <meta property="article:published_time" content="2026-11-30T06:02:29.000Z">
-<meta property="article:modified_time" content="2026-11-30T06:02:29.160Z">
+<meta property="article:modified_time" content="2026-12-08T02:49:04.034Z">
 <meta property="article:author" content="Meteor Liu">
-<meta property="article:tag" content="BIOS,ARM,IPC,Notebook,Driver">
+<meta property="article:tag" content="DXE">
+<meta property="article:tag" content="Event">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:image" content="https://meteorcool.github.io/images/redefine-og.webp">
     
@@ -379,13 +380,64 @@
     
         <span class="article-date article-meta-item">
             <i class="fa-regular fa-wrench"></i>&nbsp;
-            <span class="desktop">2026-11-30 14:02:29</span>
-            <span class="mobile">2026-11-30 14:02:29</span>
+            <span class="desktop">2026-12-08 10:49:04</span>
+            <span class="mobile">2026-12-08 10:49:04</span>
             <span class="hover-info">Updated</span>
         </span>
     
 
     
+        <span class="article-categories article-meta-item">
+            <i class="fa-regular fa-folders"></i>&nbsp;
+            <ul>
+                
+                
+                    
+                        
+                        <li>
+                            <a href="/categories/BIOS/">BIOS</a>&nbsp;
+                        </li>
+                    
+                    
+                
+                    
+                        
+                            <li>></li>
+                        
+                        <li>
+                            <a href="/categories/BIOS/BIOS-Code/">BIOS Code</a>&nbsp;
+                        </li>
+                    
+                    
+                
+                    
+                        
+                            <li>></li>
+                        
+                        <li>
+                            <a href="/categories/BIOS/BIOS-Code/DXE/">DXE</a>&nbsp;
+                        </li>
+                    
+                    
+                
+            </ul>
+        </span>
+    
+    
+        <span class="article-tags article-meta-item">
+            <i class="fa-regular fa-tags"></i>&nbsp;
+            <ul>
+                
+                    <li>
+                        <a href="/tags/Event/">Event</a>&nbsp;
+                    </li>
+                
+                    <li>
+                        | <a href="/tags/DXE/">DXE</a>&nbsp;
+                    </li>
+                
+            </ul>
+        </span>
     
 
     
@@ -403,7 +455,41 @@
 
 
 		<div class="article-content markdown-body px-2 sm:px-6 md:px-8 pb-8">
-			
+			<p>DXE Foundation 提供了时钟中断的服务例程，但设计上 DXE Foundation 是硬件无关的，所以它不能直接操作系统时钟中断，而是依赖 Timer Architectural Protocol 来设置自己的时钟中断服务。</p>
+<p>注册函数位于 DxeProtocolNotify.c 的GenericProtocolNotify 函数内</p>
+<div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line">//</span><br><span class="line">// Do special operations for Architectural Protocols</span><br><span class="line">//</span><br><span class="line"></span><br><span class="line">if (CompareGuid (Entry-&gt;ProtocolGuid, &amp;gEfiTimerArchProtocolGuid)) &#123;</span><br><span class="line">  //</span><br><span class="line">  // Register the Core timer tick handler with the Timer AP</span><br><span class="line">  //</span><br><span class="line">  gTimer-&gt;RegisterHandler (gTimer, CoreTimerTick);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure></div>
+
+<p>从上面这段代码可以看出，当 DXE Foundation 发现 Timer Architectural Protocol 被安装，就会调用 Timer  Architectural  Protocol 的 RegisterHandler()函数去注册自己的时钟中断服务函数CoreTimerTick()。该函数会在每次时钟中断发生时被调用。</p>
+<p><strong>CoreTimerTick</strong></p>
+<div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br></pre></td><td class="code"><pre><span class="line">VOID</span><br><span class="line">EFIAPI</span><br><span class="line">CoreTimerTick (</span><br><span class="line">  IN UINT64  Duration</span><br><span class="line">  )</span><br><span class="line">&#123;</span><br><span class="line">  IEVENT  *Event;</span><br><span class="line"></span><br><span class="line">  //</span><br><span class="line">  // Check runtiem flag in case there are ticks while exiting boot services</span><br><span class="line">  //</span><br><span class="line">  CoreAcquireLock (&amp;mEfiSystemTimeLock);</span><br><span class="line"></span><br><span class="line">  //</span><br><span class="line">  // Update the system time</span><br><span class="line">  //</span><br><span class="line">  mEfiSystemTime += Duration;</span><br><span class="line"></span><br><span class="line">  //</span><br><span class="line">  // If the head of the list is expired, fire the timer event</span><br><span class="line">  // to process it</span><br><span class="line">  //</span><br><span class="line">  if (!IsListEmpty (&amp;mEfiTimerList)) &#123;</span><br><span class="line">    Event = CR (mEfiTimerList.ForwardLink, IEVENT, Timer.Link, EVENT_SIGNATURE);</span><br><span class="line"></span><br><span class="line">    if (Event-&gt;Timer.TriggerTime &lt;= mEfiSystemTime) &#123;</span><br><span class="line">      CoreSignalEvent (mEfiCheckTimerEvent);</span><br><span class="line">    &#125;</span><br><span class="line">  &#125;</span><br><span class="line"></span><br><span class="line">  CoreReleaseLock (&amp;mEfiSystemTimeLock);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure></div>
+
+<p>函数逻辑：<strong>硬件定时器中断进来，先加锁，把全局系统时间往前推 Duration；只检查链表头部最近的那个定时器，如果它到期了，就 Signal 一个专门的检查事件，真正的定时器回调派发不在中断上下文里做。</strong></p>
+<p>Note:</p>
+<h6 id="锁的作用"><a href="#锁的作用" class="headerlink" title="锁的作用"></a>锁的作用</h6><p><code>mEfiSystemTimeLock</code>保护两个共享资源：</p>
+<ol>
+<li><code>mEfiSystemTime</code> 全局时间</li>
+<li><code>mEfiTimerList</code> 定时器链表</li>
+</ol>
+<p><strong>CoreCheckTimers</strong></p>
+<div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br></pre></td><td class="code"><pre><span class="line">VOID</span><br><span class="line">EFIAPI</span><br><span class="line">CoreCheckTimers (</span><br><span class="line">  IN EFI_EVENT  CheckEvent,</span><br><span class="line">  IN VOID       *Context</span><br><span class="line">  )</span><br><span class="line">&#123;</span><br><span class="line">  UINT64  SystemTime;</span><br><span class="line">  IEVENT  *Event;</span><br><span class="line"></span><br><span class="line">  //</span><br><span class="line">  // Check the timer database for expired timers</span><br><span class="line">  //</span><br><span class="line">  CoreAcquireLock (&amp;mEfiTimerLock);</span><br><span class="line">  SystemTime = CoreCurrentSystemTime ();</span><br><span class="line"></span><br><span class="line">  while (!IsListEmpty (&amp;mEfiTimerList)) &#123;</span><br><span class="line">    Event = CR (mEfiTimerList.ForwardLink, IEVENT, Timer.Link, EVENT_SIGNATURE);</span><br><span class="line"></span><br><span class="line">    //</span><br><span class="line">    // If this timer is not expired, then we&#x27;re done</span><br><span class="line">    //</span><br><span class="line">    if (Event-&gt;Timer.TriggerTime &gt; SystemTime) &#123;</span><br><span class="line">      break;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    //</span><br><span class="line">    // Remove this timer from the timer queue</span><br><span class="line">    //</span><br><span class="line"></span><br><span class="line">    RemoveEntryList (&amp;Event-&gt;Timer.Link);</span><br><span class="line">    Event-&gt;Timer.Link.ForwardLink = NULL;</span><br><span class="line"></span><br><span class="line">    //</span><br><span class="line">    // Signal it</span><br><span class="line">    //</span><br><span class="line">    CoreSignalEvent (Event);</span><br><span class="line"></span><br><span class="line">    //</span><br><span class="line">    // If this is a periodic timer, set it</span><br><span class="line">    //</span><br><span class="line">    if (Event-&gt;Timer.Period != 0) &#123;</span><br><span class="line">      //</span><br><span class="line">      // Compute the timers new trigger time</span><br><span class="line">      //</span><br><span class="line">      Event-&gt;Timer.TriggerTime = Event-&gt;Timer.TriggerTime + Event-&gt;Timer.Period;</span><br><span class="line"></span><br><span class="line">      //</span><br><span class="line">      // If that&#x27;s before now, then reset the timer to start from now</span><br><span class="line">      //</span><br><span class="line">      if (Event-&gt;Timer.TriggerTime &lt;= SystemTime) &#123;</span><br><span class="line">        Event-&gt;Timer.TriggerTime = SystemTime;</span><br><span class="line">        CoreSignalEvent (mEfiCheckTimerEvent);</span><br><span class="line">      &#125;</span><br><span class="line"></span><br><span class="line">      //</span><br><span class="line">      // Add the timer</span><br><span class="line">      //</span><br><span class="line">      CoreInsertEventTimer (Event);</span><br><span class="line">    &#125;</span><br><span class="line">  &#125;</span><br><span class="line"></span><br><span class="line">  CoreReleaseLock (&amp;mEfiTimerLock);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure></div>
+
+<p>函数逻辑：<br>到 <code>mEfiCheckTimerEvent</code> 调度后，锁住定时器链表，<strong>循环从链表头部取出所有已经到期的定时器</strong>，Signal 执行回调；周期性定时器会重新计算下一次触发时间、放回有序链表；如果回调卡顿导致严重欠拍，直接对齐到当前时间，防止定时器风暴。</p>
+<p><strong>CoreInsertEventTimer</strong></p>
+<div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br></pre></td><td class="code"><pre><span class="line">VOID</span><br><span class="line">CoreInsertEventTimer (</span><br><span class="line">  IN IEVENT  *Event</span><br><span class="line">  )</span><br><span class="line">&#123;</span><br><span class="line">  UINT64      TriggerTime;</span><br><span class="line">  LIST_ENTRY  *Link;</span><br><span class="line">  IEVENT      *Event2;</span><br><span class="line"></span><br><span class="line">  ASSERT_LOCKED (&amp;mEfiTimerLock);</span><br><span class="line"></span><br><span class="line">  //</span><br><span class="line">  // Get the timer&#x27;s trigger time</span><br><span class="line">  //</span><br><span class="line">  TriggerTime = Event-&gt;Timer.TriggerTime;</span><br><span class="line"></span><br><span class="line">  //</span><br><span class="line">  // Insert the timer into the timer database in assending sorted order</span><br><span class="line">  //</span><br><span class="line">  for (Link = mEfiTimerList.ForwardLink; Link != &amp;mEfiTimerList; Link = Link-&gt;ForwardLink) &#123;</span><br><span class="line">    Event2 = CR (Link, IEVENT, Timer.Link, EVENT_SIGNATURE);</span><br><span class="line"></span><br><span class="line">    if (Event2-&gt;Timer.TriggerTime &gt; TriggerTime) &#123;</span><br><span class="line">      break;</span><br><span class="line">    &#125;</span><br><span class="line">  &#125;</span><br><span class="line"></span><br><span class="line">  InsertTailList (Link, &amp;Event-&gt;Timer.Link);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure></div>
+
+<p>函数逻辑：<br>在已经持有 <code>mEfiTimerLock</code> 的前提下，顺序扫描有序定时器链表，找到<strong>第一个触发时间比它大的节点</strong>，插在这个节点前面；保证整个链表始终保持 <code>TriggerTime</code> 升序，表头永远是最近要到期的 Timer。</p>
+<p><strong>CoreSetTimer</strong></p>
+<div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br></pre></td><td class="code"><pre><span class="line">EFI_STATUS</span><br><span class="line">EFIAPI</span><br><span class="line">CoreSetTimer (</span><br><span class="line">  IN EFI_EVENT        UserEvent,</span><br><span class="line">  IN EFI_TIMER_DELAY  Type,</span><br><span class="line">  IN UINT64           TriggerTime</span><br><span class="line">  )</span><br><span class="line">&#123;</span><br><span class="line">  IEVENT  *Event;</span><br><span class="line"></span><br><span class="line">  Event = UserEvent;</span><br><span class="line"></span><br><span class="line">  if (Event == NULL) &#123;</span><br><span class="line">    return EFI_INVALID_PARAMETER;</span><br><span class="line">  &#125;</span><br><span class="line"></span><br><span class="line">  if (Event-&gt;Signature != EVENT_SIGNATURE) &#123;</span><br><span class="line">    return EFI_INVALID_PARAMETER;</span><br><span class="line">  &#125;</span><br><span class="line"></span><br><span class="line">  if (((UINT32)Type &gt; TimerRelative) || ((Event-&gt;Type &amp; EVT_TIMER) == 0)) &#123;</span><br><span class="line">    return EFI_INVALID_PARAMETER;</span><br><span class="line">  &#125;</span><br><span class="line"></span><br><span class="line">  CoreAcquireLock (&amp;mEfiTimerLock);</span><br><span class="line"></span><br><span class="line">  //</span><br><span class="line">  // If the timer is queued to the timer database, remove it</span><br><span class="line">  //</span><br><span class="line">  if (Event-&gt;Timer.Link.ForwardLink != NULL) &#123;</span><br><span class="line">    RemoveEntryList (&amp;Event-&gt;Timer.Link);</span><br><span class="line">    Event-&gt;Timer.Link.ForwardLink = NULL;</span><br><span class="line">  &#125;</span><br><span class="line"></span><br><span class="line">  Event-&gt;Timer.TriggerTime = 0;</span><br><span class="line">  Event-&gt;Timer.Period      = 0;</span><br><span class="line"></span><br><span class="line">  if (Type != TimerCancel) &#123;</span><br><span class="line">    if (Type == TimerPeriodic) &#123;</span><br><span class="line">      if (TriggerTime == 0) &#123;</span><br><span class="line">        gTimer-&gt;GetTimerPeriod (gTimer, &amp;TriggerTime);</span><br><span class="line">      &#125;</span><br><span class="line"></span><br><span class="line">      Event-&gt;Timer.Period = TriggerTime;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    Event-&gt;Timer.TriggerTime = CoreCurrentSystemTime () + TriggerTime;</span><br><span class="line">    CoreInsertEventTimer (Event);</span><br><span class="line"></span><br><span class="line">    if (TriggerTime == 0) &#123;</span><br><span class="line">      CoreSignalEvent (mEfiCheckTimerEvent);</span><br><span class="line">    &#125;</span><br><span class="line">  &#125;</span><br><span class="line"></span><br><span class="line">  CoreReleaseLock (&amp;mEfiTimerLock);</span><br><span class="line"></span><br><span class="line">  return EFI_SUCCESS;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure></div>
+
+<p>函数逻辑：<br>对一个 <code>EVT_TIMER</code> 事件：先校验合法性、上锁；<strong>如果它已经在定时器链表上，先摘除旧的定时配置</strong>；根据 Type 设置单次 &#x2F; 周期定时器，转换成绝对触发时间，插入有序链表；<code>TimerCancel</code> 就只摘除、不清空事件本身；0 延时定时器立刻唤醒定时器检查函数。</p>
+<p>时钟函数调用的逻辑关系：</p>
+<p><img  
+                     lazyload
+                     src="/images/loading.svg"
+                     data-src="/../images/DXE-Core-%E7%B3%BB%E7%BB%9F%E6%97%B6%E9%92%9F%E4%B8%AD%E6%96%AD%E9%A9%B1%E5%8A%A8%E7%9A%84%E5%AE%9A%E6%97%B6%E5%99%A8/image-20261208104846612.png"
+                      alt="image-20261208104846612"
+                ></p>
+
 		</div>
 
 		
@@ -417,7 +503,7 @@
         
             <li>
                 <strong>Updated at
-                    :</strong> 2026-11-30 14:02:29
+                    :</strong> 2026-12-08 10:49:04
             </li>
         
         <li>
@@ -439,6 +525,18 @@
 		</div>
 		
 
+		
+		<ul class="post-tags-box text-lg mt-1.5 flex-wrap justify-center flex md:hidden">
+			
+			<li class="tag-item mx-0.5">
+				<a href="/tags/Event/">#Event</a>&nbsp;
+			</li>
+			
+			<li class="tag-item mx-0.5">
+				<a href="/tags/DXE/">#DXE</a>&nbsp;
+			</li>
+			
+		</ul>
 		
 
 		
