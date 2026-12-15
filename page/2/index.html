@@ -361,7 +361,7 @@
         <div class="label text-third-text-color text-sm">Categories</div>
     </a>
     <a class="item tag-count-item flex flex-col justify-center items-center w-20" href="/archives">
-        <div class="number text-2xl sm:text-xl text-second-text-color font-semibold">34</div>
+        <div class="number text-2xl sm:text-xl text-second-text-color font-semibold">35</div>
         <div class="label text-third-text-color text-sm">Posts</div>
     </a>
 </div>
@@ -456,7 +456,7 @@
         <div class="label text-third-text-color text-sm">Categories</div>
     </a>
     <a class="item tag-count-item flex flex-col justify-center items-center w-20" href="/archives">
-        <div class="number text-2xl sm:text-xl text-second-text-color font-semibold">34</div>
+        <div class="number text-2xl sm:text-xl text-second-text-color font-semibold">35</div>
         <div class="label text-third-text-color text-sm">Posts</div>
     </a>
 </div>
@@ -471,6 +471,101 @@
 			<div class="main-content">
 				<div class="home-content-container">
     <ul class="home-article-list">
+        
+            <li class="home-article-item">
+
+                
+
+                
+
+                
+                <div class="flex flex-col gap-5 px-7 pb-7 pt-7">
+                    <h3 class="home-article-title">
+                        <a href="/2020/09/17/DXE-Core-%E7%B3%BB%E7%BB%9F%E6%97%B6%E9%92%9F%E4%B8%AD%E6%96%AD%E9%A9%B1%E5%8A%A8%E7%9A%84%E5%AE%9A%E6%97%B6%E5%99%A8/">
+                            DXE Core 系统时钟中断驱动的定时器
+                        </a>
+                    </h3>
+
+                    <div class="home-article-content markdown-body">
+                        
+                            
+                            DXE Foundation 提供了时钟中断的服务例程，但设计上 DXE Foundation 是硬件无关的，所以它不能直接操作系统时钟中断，而是依赖 Timer Architectural Protocol 来设置自己的时钟中断服务。
+注册函数位于 DxeProtocolNotify.c 的GenericProtocolNotify 函数内
+12345678910//// Do speci...
+                        
+                    </div>
+
+                    <div class="home-article-meta-info-container">
+    <div class="home-article-meta-info">
+        <span><i class="fa-solid fa-calendars"></i>&nbsp;
+            <span class="home-article-date" data-date="Thu Sep 17 2020 14:02:29 GMT+0800">
+                
+                    2020-09-17
+                
+            </span>
+        </span>
+        
+            <span class="home-article-category">
+                <i class="fa-solid fa-folders"></i>&nbsp;
+            <ul>
+                
+                
+                    
+                        
+                        <li>
+                            <a href="/categories/BIOS/">BIOS</a>&nbsp;
+                        </li>
+                    
+                    
+                
+                    
+                        
+                            <li>></li>
+                        
+                        <li>
+                            <a href="/categories/BIOS/BIOS-Code/">BIOS Code</a>&nbsp;
+                        </li>
+                    
+                    
+                
+                    
+                        
+                            <li>></li>
+                        
+                        <li>
+                            <a href="/categories/BIOS/BIOS-Code/DXE/">DXE</a>&nbsp;
+                        </li>
+                    
+                    
+                
+            </ul>
+        </span>
+        
+        
+            <span class="home-article-tag">
+                <i class="fa-solid fa-tags"></i>&nbsp;
+                <ul>
+                    
+                        <li>
+                            
+                            <a href="/tags/DXE/">DXE</a>&nbsp;
+                        </li>
+                    
+                        <li>
+                            | 
+                            <a href="/tags/Event/">Event</a>&nbsp;
+                        </li>
+                    
+                </ul>
+            </span>
+        
+    </div>
+
+    <a href="/2020/09/17/DXE-Core-%E7%B3%BB%E7%BB%9F%E6%97%B6%E9%92%9F%E4%B8%AD%E6%96%AD%E9%A9%B1%E5%8A%A8%E7%9A%84%E5%AE%9A%E6%97%B6%E5%99%A8/">Read more<span class="seo-reader-text">DXE Core 系统时钟中断驱动的定时器</span>&nbsp;<i class="fa-solid fa-angle-right"></i></a>
+</div>
+
+                </div>
+            </li>
         
             <li class="home-article-item">
 
@@ -648,12 +743,12 @@ CoreRaiseTpl
                     
                         <li>
                             
-                            <a href="/tags/Event/">Event</a>&nbsp;
+                            <a href="/tags/DXE/">DXE</a>&nbsp;
                         </li>
                     
                         <li>
                             | 
-                            <a href="/tags/DXE/">DXE</a>&nbsp;
+                            <a href="/tags/Event/">Event</a>&nbsp;
                         </li>
                     
                 </ul>
@@ -743,12 +838,12 @@ CoreRaiseTpl
                     
                         <li>
                             
-                            <a href="/tags/Event/">Event</a>&nbsp;
+                            <a href="/tags/DXE/">DXE</a>&nbsp;
                         </li>
                     
                         <li>
                             | 
-                            <a href="/tags/DXE/">DXE</a>&nbsp;
+                            <a href="/tags/Event/">Event</a>&nbsp;
                         </li>
                     
                 </ul>
@@ -1236,12 +1331,12 @@ FV 驱动的入口函数FwVolDriverInit
                     
                         <li>
                             
-                            <a href="/tags/Event/">Event</a>&nbsp;
+                            <a href="/tags/DXE/">DXE</a>&nbsp;
                         </li>
                     
                         <li>
                             | 
-                            <a href="/tags/DXE/">DXE</a>&nbsp;
+                            <a href="/tags/Event/">Event</a>&nbsp;
                         </li>
                     
                 </ul>
@@ -1355,101 +1450,6 @@ FV就像一个固件专用的压缩包&#...
                 </div>
             </li>
         
-            <li class="home-article-item">
-
-                
-
-                
-
-                
-                <div class="flex flex-col gap-5 px-7 pb-7 pt-7">
-                    <h3 class="home-article-title">
-                        <a href="/2020/08/31/DXE-Phase-3-UEFI-image-%E6%89%A7%E8%A1%8C%E4%B8%8E%E5%8A%A0%E8%BD%BD/">
-                            DXE Phase (3) UEFI image 执行与加载
-                        </a>
-                    </h3>
-
-                    <div class="home-article-content markdown-body">
-                        
-                            
-                            UEFI Image加载与执行Image是指一类包含可执行代码的文件。UEFI 规范规定，UEFI image采用微软公司定义的PE32+可执行文件格式。PE32+与 PE32 的区别在于前者支持 64 位代码。
-PE 和 COFF 文件格式规范专门为 UEFI 执行环境定义了四种 Subsystem
-1234567//// PE32+ Subsystem type for EFI imag...
-                        
-                    </div>
-
-                    <div class="home-article-meta-info-container">
-    <div class="home-article-meta-info">
-        <span><i class="fa-solid fa-calendars"></i>&nbsp;
-            <span class="home-article-date" data-date="Mon Aug 31 2020 14:14:47 GMT+0800">
-                
-                    2020-08-31
-                
-            </span>
-        </span>
-        
-            <span class="home-article-category">
-                <i class="fa-solid fa-folders"></i>&nbsp;
-            <ul>
-                
-                
-                    
-                        
-                        <li>
-                            <a href="/categories/BIOS/">BIOS</a>&nbsp;
-                        </li>
-                    
-                    
-                
-                    
-                        
-                            <li>></li>
-                        
-                        <li>
-                            <a href="/categories/BIOS/BIOS-Code/">BIOS Code</a>&nbsp;
-                        </li>
-                    
-                    
-                
-                    
-                        
-                            <li>></li>
-                        
-                        <li>
-                            <a href="/categories/BIOS/BIOS-Code/DXE/">DXE</a>&nbsp;
-                        </li>
-                    
-                    
-                
-            </ul>
-        </span>
-        
-        
-            <span class="home-article-tag">
-                <i class="fa-solid fa-tags"></i>&nbsp;
-                <ul>
-                    
-                        <li>
-                            
-                            <a href="/tags/DXE/">DXE</a>&nbsp;
-                        </li>
-                    
-                        <li>
-                            | 
-                            <a href="/tags/Code/">Code</a>&nbsp;
-                        </li>
-                    
-                </ul>
-            </span>
-        
-    </div>
-
-    <a href="/2020/08/31/DXE-Phase-3-UEFI-image-%E6%89%A7%E8%A1%8C%E4%B8%8E%E5%8A%A0%E8%BD%BD/">Read more<span class="seo-reader-text">DXE Phase (3) UEFI image 执行与加载</span>&nbsp;<i class="fa-solid fa-angle-right"></i></a>
-</div>
-
-                </div>
-            </li>
-        
     </ul>
 
     <div class="home-paginator px-7 py-5">
@@ -1482,7 +1482,7 @@ PE 和 COFF 文件格式规范专门为 UEFI 执行环境定义了四种 Subsyst
                 
                 <p class="post-count space-x-0.5">
                     <span>
-                        34 posts in total
+                        35 posts in total
                     </span>
                     
                 </p>
