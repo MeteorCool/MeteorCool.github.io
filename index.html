@@ -408,7 +408,7 @@
         <div class="label text-third-text-color text-sm">Categories</div>
     </a>
     <a class="item tag-count-item flex flex-col justify-center items-center w-20" href="/archives">
-        <div class="number text-2xl sm:text-xl text-second-text-color font-semibold">33</div>
+        <div class="number text-2xl sm:text-xl text-second-text-color font-semibold">34</div>
         <div class="label text-third-text-color text-sm">Posts</div>
     </a>
 </div>
@@ -503,7 +503,7 @@
         <div class="label text-third-text-color text-sm">Categories</div>
     </a>
     <a class="item tag-count-item flex flex-col justify-center items-center w-20" href="/archives">
-        <div class="number text-2xl sm:text-xl text-second-text-color font-semibold">33</div>
+        <div class="number text-2xl sm:text-xl text-second-text-color font-semibold">34</div>
         <div class="label text-third-text-color text-sm">Posts</div>
     </a>
 </div>
@@ -886,6 +886,79 @@ windows 环境下cmake 可以生成.sln&#x2F;.vcxproj文件，linux 则是makefi
                 
                 <div class="flex flex-col gap-5 px-7 pb-7 pt-7">
                     <h3 class="home-article-title">
+                        <a href="/2022/12/17/EC%E7%9A%84%E5%B8%B8%E7%94%A8%E5%8A%9F%E8%83%BD-2/">
+                            EC的常用功能(2)
+                        </a>
+                    </h3>
+
+                    <div class="home-article-content markdown-body">
+                        
+                            
+                            
+                        
+                    </div>
+
+                    <div class="home-article-meta-info-container">
+    <div class="home-article-meta-info">
+        <span><i class="fa-solid fa-calendars"></i>&nbsp;
+            <span class="home-article-date" data-date="Sat Dec 17 2022 11:56:01 GMT+0800">
+                
+                    2022-12-17
+                
+            </span>
+        </span>
+        
+            <span class="home-article-category">
+                <i class="fa-solid fa-folders"></i>&nbsp;
+            <ul>
+                
+                
+                    
+                        
+                        <li>
+                            <a href="/categories/EC/">EC</a>&nbsp;
+                        </li>
+                    
+                    
+                
+            </ul>
+        </span>
+        
+        
+            <span class="home-article-tag">
+                <i class="fa-solid fa-tags"></i>&nbsp;
+                <ul>
+                    
+                        <li>
+                            
+                            <a href="/tags/EC/">EC</a>&nbsp;
+                        </li>
+                    
+                        <li>
+                            | 
+                            <a href="/tags/EC-Function/">EC Function</a>&nbsp;
+                        </li>
+                    
+                </ul>
+            </span>
+        
+    </div>
+
+    <a href="/2022/12/17/EC%E7%9A%84%E5%B8%B8%E7%94%A8%E5%8A%9F%E8%83%BD-2/">Read more<span class="seo-reader-text">EC的常用功能(2)</span>&nbsp;<i class="fa-solid fa-angle-right"></i></a>
+</div>
+
+                </div>
+            </li>
+        
+            <li class="home-article-item">
+
+                
+
+                
+
+                
+                <div class="flex flex-col gap-5 px-7 pb-7 pt-7">
+                    <h3 class="home-article-title">
                         <a href="/2022/12/15/EC-%E7%9A%84%E5%B8%B8%E7%94%A8%E5%8A%9F%E8%83%BD/">
                             EC 的常用功能 (1)
                         </a>
@@ -894,7 +967,10 @@ windows 环境下cmake 可以生成.sln&#x2F;.vcxproj文件，linux 则是makefi
                     <div class="home-article-content markdown-body">
                         
                             
-                            
+                            电源管理与上下电时序
+以工业嵌入式计算机为例，时序管理是EC 模块最重要的功能，因为其直接关乎计算机是否可以正常开机工作
+电源状态切换定义在 OEM_POWER.H
+1234567891011121314#define _EC_BOOT            0x00#define _SYSTEM_S0          0x01#define _SYSTEM_S1          0x0...
                         
                     </div>
 
@@ -1300,106 +1376,6 @@ OS 把签名 capsule 放 ESP 并置标志位重启 → PEI 建刷写通行证 HO
                 </div>
             </li>
         
-            <li class="home-article-item">
-
-                
-
-                
-
-                
-                <div class="flex flex-col gap-5 px-7 pb-7 pt-7">
-                    <h3 class="home-article-title">
-                        <a href="/2020/09/15/DXE-Phase-9-DXE-Core-GCD-%E6%9C%8D%E5%8A%A1-2/">
-                            DXE Phase 9 DXE Core GCD 服务(2)
-                        </a>
-                    </h3>
-
-                    <div class="home-article-content markdown-body">
-                        
-                            
-                            GCD 服务关键函数分析CoreInitializeGcdServices  
-CoreInitializeMemoryServices 是先从 HOB 里挑一块可用内存，给 DxeCore 本身当运行栈 &#x2F; 堆； 
-CoreInitializeGcdServices 才是正式初始化 GCD 全局地址空间管理服务，把 PEI 上报的所有资源 HOB 灌入 GCD，同时同步初始化 U...
-                        
-                    </div>
-
-                    <div class="home-article-meta-info-container">
-    <div class="home-article-meta-info">
-        <span><i class="fa-solid fa-calendars"></i>&nbsp;
-            <span class="home-article-date" data-date="Tue Sep 15 2020 15:53:34 GMT+0800">
-                
-                    2020-09-15
-                
-            </span>
-        </span>
-        
-            <span class="home-article-category">
-                <i class="fa-solid fa-folders"></i>&nbsp;
-            <ul>
-                
-                
-                    
-                        
-                        <li>
-                            <a href="/categories/BIOS/">BIOS</a>&nbsp;
-                        </li>
-                    
-                    
-                
-                    
-                        
-                            <li>></li>
-                        
-                        <li>
-                            <a href="/categories/BIOS/BIOS-Code/">BIOS Code</a>&nbsp;
-                        </li>
-                    
-                    
-                
-                    
-                        
-                            <li>></li>
-                        
-                        <li>
-                            <a href="/categories/BIOS/BIOS-Code/DXE/">DXE</a>&nbsp;
-                        </li>
-                    
-                    
-                
-            </ul>
-        </span>
-        
-        
-            <span class="home-article-tag">
-                <i class="fa-solid fa-tags"></i>&nbsp;
-                <ul>
-                    
-                        <li>
-                            
-                            <a href="/tags/DXE/">DXE</a>&nbsp;
-                        </li>
-                    
-                        <li>
-                            | 
-                            <a href="/tags/Code/">Code</a>&nbsp;
-                        </li>
-                    
-                        <li>
-                            | 
-                            <a href="/tags/Memory/">Memory</a>&nbsp;
-                        </li>
-                    
-                </ul>
-            </span>
-        
-    </div>
-
-    <a href="/2020/09/15/DXE-Phase-9-DXE-Core-GCD-%E6%9C%8D%E5%8A%A1-2/">Read more<span class="seo-reader-text">DXE Phase 9 DXE Core GCD 服务(2)</span>&nbsp;<i class="fa-solid fa-angle-right"></i></a>
-</div>
-
-                </div>
-            </li>
-        
     </ul>
 
     <div class="home-paginator px-7 py-5">
@@ -1432,7 +1408,7 @@ CoreInitializeGcdServices 才是正式初始化 GCD 全局地址空间管理服�
                 
                 <p class="post-count space-x-0.5">
                     <span>
-                        33 posts in total
+                        34 posts in total
                     </span>
                     
                 </p>
