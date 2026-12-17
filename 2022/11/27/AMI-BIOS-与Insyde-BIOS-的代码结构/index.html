@@ -87,14 +87,14 @@
         
         <meta name="description" content="Hexo Theme Redefine, Redefine Your Hexo Journey.">
 <meta property="og:type" content="article">
-<meta property="og:title" content="AMI BIOS 与Insyde BIOS 的代码结构">
+<meta property="og:title" content="AMI BIOS 与Insyde BIOS 的代码结构(1)">
 <meta property="og:url" content="https://meteorcool.github.io/2022/11/27/AMI-BIOS-%E4%B8%8EInsyde-BIOS-%E7%9A%84%E4%BB%A3%E7%A0%81%E7%BB%93%E6%9E%84/index.html">
 <meta property="og:site_name" content="Development Notes of Meteor">
 <meta property="og:description" content="Hexo Theme Redefine, Redefine Your Hexo Journey.">
 <meta property="og:locale" content="en_US">
 <meta property="og:image" content="https://meteorcool.github.io/images/redefine-og.webp">
 <meta property="article:published_time" content="2022-11-27T02:39:29.000Z">
-<meta property="article:modified_time" content="2026-12-15T02:08:43.168Z">
+<meta property="article:modified_time" content="2026-12-17T07:02:07.711Z">
 <meta property="article:author" content="Meteor Liu">
 <meta property="article:tag" content="AMI">
 <meta property="article:tag" content="BIOS">
@@ -112,7 +112,7 @@
     
     <title>
         
-            AMI BIOS 与Insyde BIOS 的代码结构 | Development Notes of Meteor
+            AMI BIOS 与Insyde BIOS 的代码结构(1) | Development Notes of Meteor
         
     </title>
 
@@ -330,7 +330,7 @@
         <div class="label text-third-text-color text-sm">Categories</div>
     </a>
     <a class="item tag-count-item flex flex-col justify-center items-center w-20" href="/archives">
-        <div class="number text-2xl sm:text-xl text-second-text-color font-semibold">35</div>
+        <div class="number text-2xl sm:text-xl text-second-text-color font-semibold">36</div>
         <div class="label text-third-text-color text-sm">Posts</div>
     </a>
 </div>
@@ -353,7 +353,7 @@
 		<div class="article-title relative w-full">
 			
 			<div class="w-full flex items-center pt-6 justify-start">
-				<h1 class="article-title-regular text-second-text-color tracking-tight text-4xl md:text-6xl font-semibold px-2 sm:px-6 md:px-8 py-3">AMI BIOS 与Insyde BIOS 的代码结构</h1>
+				<h1 class="article-title-regular text-second-text-color tracking-tight text-4xl md:text-6xl font-semibold px-2 sm:px-6 md:px-8 py-3">AMI BIOS 与Insyde BIOS 的代码结构(1)</h1>
 			</div>
 			
 		</div>
@@ -381,8 +381,8 @@
     
         <span class="article-date article-meta-item">
             <i class="fa-regular fa-wrench"></i>&nbsp;
-            <span class="desktop">2026-12-15 10:08:43</span>
-            <span class="mobile">2026-12-15 10:08:43</span>
+            <span class="desktop">2026-12-17 15:02:07</span>
+            <span class="mobile">2026-12-17 15:02:07</span>
             <span class="hover-info">Updated</span>
         </span>
     
@@ -440,21 +440,444 @@
 
 
 		<div class="article-content markdown-body px-2 sm:px-6 md:px-8 pb-8">
-			
+			<h3 id="AMI-BIOS-架构解析-base-on-raptorlake-CRB-code"><a href="#AMI-BIOS-架构解析-base-on-raptorlake-CRB-code" class="headerlink" title="AMI BIOS 架构解析 base on raptorlake CRB code"></a>AMI BIOS 架构解析 base on raptorlake CRB code</h3><h4 id="1-代码架构总览"><a href="#1-代码架构总览" class="headerlink" title="1.代码架构总览"></a>1.代码架构总览</h4><p>AMI BIOS CRB 包含三部分，<strong>EDK II 标准库 + AMI 私有预处理器 + Intel 芯片组包</strong></p>
+<p>这三部分按 BIOS 从”意图”到”可点亮硬件”的价值链**可以划分下下面四层：</p>
+<p>① 配置与描述层   			<code>不会被CPU执行，描述的是要什么功能，哪些模块参与构建以及宏</code></p>
+<p>​		.veb文件（raptorlake.veb） 这个是veb gui 工程文件</p>
+<p>​		.cif 文件  组件清单</p>
+<p>​		*.SDL 文件  token 定义，AMI 定义的宏定义文件</p>
+<p>② 通用代码层				<code>通用代码，可以理解为标准执行库</code></p>
+<p>​		EDK II 核心代码  MdePkg&#x2F;MdeModulePkg&#x2F;UefiCpuPkg</p>
+<p>​		AMI 扩展 AMIModulePkg 等20+ 模组</p>
+<p>​		intel 芯片组代码 ClientOneSiliconPkg&#x2F;RoyalParkPkg</p>
+<p>③ 平台集成层				<code>他根据①的配置 将inf 等文件链接起来</code></p>
+<p>​		CrbPkg 板级包 CRBPei&#x2F;CRBDxe&#x2F;CrbSmi</p>
+<p>​		RaptorLake.cif（Flavor）组件装配 + eLink</p>
+<p>④ 固件镜像层				<code>把③装配好的源码，经编译器和打包工具变成**可烧录的字节流**（</code>.fd<code>/</code>.rom<code>/</code>.bin<code>）</code></p>
+<p>​		FV → AMIROM.fd → IFWI.bin  ~~~</p>
+<table>
+<thead>
+<tr>
+<th>层</th>
+<th>代表目录</th>
+<th>职责</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>EDK II   核心</td>
+<td><code>MdePkg</code>、<code>MdeModulePkg</code>、<code>UefiCpuPkg</code>、<code>MdePkg</code></td>
+<td>PEI&#x2F;DXE&#x2F;SMM 核心、基础库、PCIe&#x2F;USB&#x2F;网络通用驱动；用 <code>.inf</code>&#x2F;<code>.dec</code>&#x2F;<code>.dsc</code>&#x2F;<code>.fdf</code> 描述</td>
+</tr>
+<tr>
+<td>AMI 扩展</td>
+<td><code>AmiModulePkg</code>、<code>AmiCompatibilityPkg</code>、<code>AmiTsePkg</code>、<code>AmiChipsetModulePkg</code>、<code>AmiCryptoPkg</code>、<code>AmiSecureBootPkg</code>…</td>
+<td>Setup（TSE）、闪存驱动、Secure Flash、网络、OEM handle、安全模块</td>
+</tr>
+<tr>
+<td>Intel 芯片组</td>
+<td><code>Intel/ClientOneSiliconPkg</code>、<code>IntelRoyalParkPkg</code>（FSP）、<code>Intel/AlderLakePlatSamplePkg</code></td>
+<td>RPL 的 PCH&#x2F;CPU&#x2F;ME 策略库与 FSP 二进制；Setup 的 HFR 源</td>
+</tr>
+<tr>
+<td>板级</td>
+<td><code>CrbPkg</code></td>
+<td>CRB 参考板驱动：<code>CrbPkg/Pei/CrbPei.c</code>、<code>CrbPkg/Dxe/CrbDxe.c</code>、<code>CrbPkg/Smm/CrbSmi.c</code></td>
+</tr>
+</tbody></table>
+<p>以Crb.cif 文件为例：</p>
+<p>这个是是典型的 AMI 组件声明</p>
+<div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br></pre></td><td class="code"><pre><span class="line">&lt;component&gt;</span><br><span class="line">    name = &quot;CrbPkg&quot;</span><br><span class="line">    category = eBoard</span><br><span class="line">    Rank = 57</span><br><span class="line">    LocalRoot = &quot;CrbPkg\&quot;</span><br><span class="line">    RefName = &quot;CrbPkg&quot;</span><br><span class="line">[INF]</span><br><span class="line">&quot;Dxe\CrbDxe.inf&quot;</span><br><span class="line">&quot;Pei\CrbPei.inf&quot;</span><br><span class="line">&quot;Smm\CrbSmi.inf&quot;</span><br><span class="line">&quot;Pei\AfterMemoryDummyDriver\AfterMemoryDummyDriver.inf&quot;</span><br><span class="line">[files]</span><br><span class="line">&quot;CrbPkg.dec&quot;	</span><br><span class="line">&quot;Crb.sdl&quot;	</span><br><span class="line">&quot;Crb.mak&quot;	</span><br><span class="line">&quot;Crb.ssp&quot;	</span><br><span class="line">&quot;BrdInfoOutputPei.txt&quot;	</span><br><span class="line">&quot;FvBBAfterMemoryFdfFileStatement.txt&quot;</span><br><span class="line">[parts]</span><br><span class="line">&quot;CrbPkg.Setup&quot;</span><br><span class="line">&quot;CrbPkg.Include&quot;</span><br><span class="line">&quot;CrbPkg.LibraryInstances&quot;</span><br><span class="line">&quot;AmiGetTseg&quot;</span><br><span class="line">&quot;CrbFvNetwork&quot;</span><br><span class="line">&quot;GenFmpCapsulePkg&quot;</span><br><span class="line">&quot;AdlWorkstation&quot;</span><br><span class="line">&quot;AmiCrbIntelTopSwap2&quot;</span><br><span class="line">&lt;endComponent&gt;</span><br></pre></td></tr></table></figure></div>
+
+<p><code>category=eBoard</code> 告诉 SDL 处理器这是一个板级组件；</p>
+<p><code>[INF]</code> 列出要编译进镜像的模块；</p>
+<p><code>[parts]</code> 挂载子部件（Setup、网络 FV、TopSwap)</p>
+<p><strong>运行代码与FV 之间的对应关系</strong></p>
+<p>​	UEFI 的启动阶段（SEC→PEI→DXE→BDS，SMM ）并不是抽象概念——<strong>每一阶段的代码都物理落在某个具体的 FV 里</strong>。其对应关系根据build.log 内容可以反推出来</p>
+<p><img  
+                     lazyload
+                     src="/images/loading.svg"
+                     data-src="/../images/AMI-BIOS-%E4%B8%8EInsyde-BIOS-%E7%9A%84%E4%BB%A3%E7%A0%81%E7%BB%93%E6%9E%84/image-20261216154521354.png"
+                      alt="image-20261216154521354"
+                ></p>
+<table>
+<thead>
+<tr>
+<th>启动阶段</th>
+<th>载体 FV（镜像偏移）</th>
+<th>关键 FFS 与其 <code>Type</code></th>
+<th>build.log 信息源</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>SEC</td>
+<td>FV13 <code>FV_BB1</code>（<code>0x00FC0000</code>）</td>
+<td><code>1BA0062E…</code> → <code>VTF / SECC</code></td>
+<td>77185（FV 头）、77202（SECC）</td>
+</tr>
+<tr>
+<td>PEI 内存前</td>
+<td>FV0F <code>FV_BB</code>（<code>0x00D10000</code>）</td>
+<td><code>FspmWrapperPeim</code>、<code>DxeIpl</code>→<code>PEIM</code>；FV 类型标为 <strong>Boot Block FV</strong></td>
+<td>77068（FV 头）、77088、77090</td>
+</tr>
+<tr>
+<td>PEI 内存后</td>
+<td>FV09 <code>FV_BB_AFTER_MEMORY</code>（<code>0x00A70000</code>）</td>
+<td>内含 <code>FV</code> 类型嵌套卷 FV0A（34 FFS）</td>
+<td>76941（FV 头）</td>
+</tr>
+<tr>
+<td>DXE &#x2F; BDS</td>
+<td>FV02（嵌套于 FV01 <code>FV_MAIN</code>，父 FV<code>0x00070000</code>）</td>
+<td><code>DxeCore</code>→<code>DXEC</code>、<code>Bds</code>→<code>DRVR</code></td>
+<td>76535、76536</td>
+</tr>
+<tr>
+<td>SMM</td>
+<td>同在 FV02（FV_MAIN）</td>
+<td><code>PiSmmCore</code>→<code>SMMC</code>、<code>PiSmmIpl</code>→<code>DRVR</code>、24 个 <code>SMM</code> 类型驱动</td>
+<td>76728、76692</td>
+</tr>
+</tbody></table>
+<p>参考附件~      <a href="..%5Cimages%5CAMI-BIOS-%E4%B8%8EInsyde-BIOS-%E7%9A%84%E4%BB%A3%E7%A0%81%E7%BB%93%E6%9E%84%5CBuild.log">Build.log</a> </p>
+<h4 id="2-系统配置-VeB-SDL-CIF-mak"><a href="#2-系统配置-VeB-SDL-CIF-mak" class="headerlink" title="2. 系统配置   VeB &#x2F; SDL &#x2F; CIF &#x2F; mak"></a>2. 系统配置   VeB &#x2F; SDL &#x2F; CIF &#x2F; mak</h4><h5 id="2-1-四种配置文件的分工与数据流"><a href="#2-1-四种配置文件的分工与数据流" class="headerlink" title="2.1 四种配置文件的分工与数据流"></a>2.1 四种配置文件的分工与数据流</h5><table>
+<thead>
+<tr>
+<th>文件类型</th>
+<th>职责</th>
+<th>样本</th>
+<th>类比</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>.veb</code></td>
+<td>项目定义 + <strong>文件清单</strong>（列出所有参与工程的 <code>.cif</code> 及其版本库路径），不是 token 数据库</td>
+<td><code>RaptorLake.veb</code></td>
+<td>工程的”总目录 &#x2F; 清单”</td>
+</tr>
+<tr>
+<td><code>.sdl</code></td>
+<td>SDL 语言：定义 token（<code>Value=</code> 即取值）、PATH、ELINK、PcdMapping、LibraryMapping</td>
+<td><code>CrbPkg/Crb.sdl</code><br /><code>AmiPkg/Configuration/Configuration.sdl</code></td>
+<td>“配置规则 + 取值”</td>
+</tr>
+<tr>
+<td><code>.cif</code></td>
+<td>组件清单（component），定义 INF、files、parts 装配关系</td>
+<td><code>RaptorLake.cif</code>（Flavor）、<code>CrbPkg/Crb.cif</code>（eBoard）</td>
+<td>“组件装配清单”</td>
+</tr>
+<tr>
+<td><code>.mak</code></td>
+<td>make 片段，定义编译目标、工具命令、handle</td>
+<td><code>Main.mak</code>、<code>Crb.mak</code>、<code>SecureFlash.mak</code></td>
+<td>“可执行的构建脚本”</td>
+</tr>
+</tbody></table>
+<p><img  
+                     lazyload
+                     src="/images/loading.svg"
+                     data-src="/../images/AMI-BIOS-%E4%B8%8EInsyde-BIOS-%E7%9A%84%E4%BB%A3%E7%A0%81%E7%BB%93%E6%9E%84/image.png"
+                     
+                ></p>
+<h5 id="2-2-veb：项目定义-文件清单"><a href="#2-2-veb：项目定义-文件清单" class="headerlink" title="2.2 .veb：项目定义 + 文件清单"></a>2.2 <code>.veb</code>：项目定义 + 文件清单</h5><p><code>RaptorLake.veb</code> 是 INI 风格的纯文本，只有两段：</p>
+<div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br></pre></td><td class="code"><pre><span class="line">[project]</span><br><span class="line">	version = 1</span><br><span class="line">	Build = &quot;make&quot;</span><br><span class="line">	BuildAll = &quot;make rebuild&quot;</span><br><span class="line">	BuildLog = &quot;Build.log&quot;</span><br><span class="line">	BuildDir = &quot;Build&quot;</span><br><span class="line">	SourceControl = &quot;SS: AptioV;$/AptioV/Projects/Intel/RaptorLake/&quot;</span><br><span class="line">	BoardFlavor = &quot;RaptorLake&quot;</span><br><span class="line">	ProjectType = &quot;AptioV&quot;</span><br><span class="line">	CleanCmd = &quot;make clean&quot;</span><br><span class="line"></span><br><span class="line">[files]</span><br><span class="line">.</span><br><span class="line">.</span><br><span class="line">.</span><br><span class="line">&quot;RaptorLake.cif&quot;= Private</span><br></pre></td></tr></table></figure></div>
+
+<ul>
+<li><p><code>[project]</code> 定义构建命令、目录、Flavor 名（<code>RaptorLake.veb:1-11</code>）。</p>
+</li>
+<li><p><code>[files]</code> 列出的 <code>.cif</code> 文件及其 SourceSafe 版本路径或 <code>Private</code>——这就是 VeB 工程”管”的内容：<strong>哪些源文件&#x2F;组件属于这个项目、各是什么版本</strong>。</p>
+</li>
+<li><p><code>ParseVeB.jar /vRaptorLake.veb /sproject.ldl /oproject.lfo</code>读它</p>
+</li>
+</ul>
+<div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">java -jar .../ParseVeB.jar /vRaptorLake.veb /sproject.ldl /oproject.lfo /i /b /cchecksum.json</span><br></pre></td></tr></table></figure></div>
+
+<p>生成 <code>project.ldl</code>（SDL 文件依赖注册表，每行是一条 <code>.sdl</code> 及其 include 父节点）与 <code>project.lfo</code>（override 容器，本工程为 <code>&lt;FileOverrides/&gt;</code> 空）。</p>
+<h5 id="2-3-sdl：配置规则与-token-取值"><a href="#2-3-sdl：配置规则与-token-取值" class="headerlink" title="2.3 .sdl：配置规则与 token 取值"></a>2.3 <code>.sdl</code>：配置规则与 token 取值</h5><p>​	SDL 是 AMI 的配置语言</p>
+<h6 id="2-3-1TOKEN——定义一个配置变量（Value-就是取值来源）"><a href="#2-3-1TOKEN——定义一个配置变量（Value-就是取值来源）" class="headerlink" title="2.3.1	TOKEN——定义一个配置变量（Value= 就是取值来源）"></a>2.3.1	<strong><code>TOKEN</code>——定义一个配置变量（<code>Value=</code> 就是取值来源）</strong></h6><div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line">TOKEN</span><br><span class="line">    Name  = &quot;CRB_PROJECT_TAG&quot;               </span><br><span class="line">    Value = &quot;1AYRT&quot;</span><br><span class="line">    Help  = &quot;This value should only be 5 characters max&quot;</span><br><span class="line">    TokenType = Expression</span><br><span class="line">    TargetMAK = Yes                          ; → Token.mak</span><br><span class="line">    TargetH = Yes                            ; → AutoGen.h</span><br><span class="line">End</span><br></pre></td></tr></table></figure></div>
+
+<h6 id="2-3-2ELINK——组件-开关间的联动"><a href="#2-3-2ELINK——组件-开关间的联动" class="headerlink" title="2.3.2	ELINK——组件&#x2F;开关间的联动"></a>2.3.2	<strong><code>ELINK</code>——组件&#x2F;开关间的联动</strong></h6><div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">ELINK</span><br><span class="line">    Name  = &quot;$(CRB_DIR)/Crb.ssp&quot;             </span><br><span class="line">    Parent  = &quot;ADDON_SSP_FILES&quot;</span><br><span class="line">    Token = &quot;CMOS_MANAGER_SUPPORT&quot; &quot;=&quot; &quot;1&quot;</span><br><span class="line">    Token = &quot;CRB_AMI_GET_PEI_MEMORY_INFO_SUPPORT&quot; &quot;=&quot; &quot;1&quot;</span><br><span class="line">    InvokeOrder = AfterParent</span><br><span class="line">End</span><br></pre></td></tr></table></figure></div>
+
+<p>含义：当 <code>CMOS_MANAGER_SUPPORT==1</code> <strong>且</strong> <code>CRB_AMI_GET_PEI_MEMORY_INFO_SUPPORT==1</code> 时，把 <code>Crb.ssp</code> 挂载到 <code>ADDON_SSP_FILES</code>。这就是”开关控制组件是否参与构建”的机制。</p>
+<h6 id="2-3-3-PATH——定义路径变量"><a href="#2-3-3-PATH——定义路径变量" class="headerlink" title="2.3.3 PATH——定义路径变量"></a>2.3.3 <strong><code>PATH</code>——定义路径变量</strong></h6><div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">PATH</span><br><span class="line">    Name  = &quot;CRB_DIR&quot;</span><br><span class="line">End</span><br></pre></td></tr></table></figure></div>
+
+<p>供其它语句用 <code>$(CRB_DIR)</code> 引用。</p>
+<h6 id="2-3-4-PcdMapping-LibraryMapping——token-到-EDK-II-对象的映射"><a href="#2-3-4-PcdMapping-LibraryMapping——token-到-EDK-II-对象的映射" class="headerlink" title="2.3.4  PcdMapping LibraryMapping——token 到 EDK II 对象的映射"></a>2.3.4  <strong><code>PcdMapping</code> <code>LibraryMapping</code>——token 到 EDK II 对象的映射</strong></h6><p><code>PcdMapping</code> 把 token 条件映射成 DSC 里的 PCD 值；</p>
+<p><code>LibraryMapping</code> 映射成库实例覆盖</p>
+<div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><span class="line">PcdMapping</span><br><span class="line">    Name = &quot;PcdSerialUseHardwareFlowControl&quot; </span><br><span class="line">    GuidSpace = &quot;gEfiMdeModulePkgTokenSpaceGuid&quot;</span><br><span class="line">    PcdType = &quot;PcdsFixedAtBuild&quot;</span><br><span class="line">    Token = &quot;SERIAL_DEBUGGER_SUPPORT&quot; &quot;=&quot; &quot;1&quot;</span><br><span class="line">End</span><br><span class="line"></span><br><span class="line">LibraryMapping</span><br><span class="line">    Class  = &quot;NULL&quot;</span><br><span class="line">    Instance  = &quot;CrbPkg.CrbPeiLib&quot;</span><br><span class="line">    Override  = &quot;AmiModulePkg.StatusCodePei&quot;</span><br><span class="line">    Token = &quot;CRB_AMI_GET_PEI_MEMORY_INFO_SUPPORT&quot; &quot;=&quot; &quot;1&quot;</span><br><span class="line">End</span><br></pre></td></tr></table></figure></div>
+
+<h6 id="2-3-5-Module引入-mak"><a href="#2-3-5-Module引入-mak" class="headerlink" title="2.3.5 Module		引入 .mak"></a>2.3.5 Module		<strong>引入 <code>.mak</code></strong></h6><div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">MODULE</span><br><span class="line">    Help  = &quot;Includes Crb.mak to Project&quot;</span><br><span class="line">    File  = &quot;Crb.mak&quot;</span><br><span class="line">End</span><br></pre></td></tr></table></figure></div>
+
+<p>把 make 片段挂进工程。</p>
+<p><strong>token 如何驱动一切</strong>：一个 token 的 <code>TargetMAK=Yes</code> → 进入 <code>Build/Token.mak</code> 供 makefile 条件判断（如 <code>ifeq ($(SECURE_FLASH_SUPPORT),1)</code>）；<code>TargetH=Yes</code> → 进入 <code>AutoGen.h</code> 供 C 代码 <code>#if</code> 使用；<code>TargetDSC=Yes</code> → 进入 <code>Platform.dsc</code> 的 PCD。派生 token 可级联（如 <code>AMI_ROM = &quot;$(PROJECT_TAG)$(PROJECT_MAJOR_VERSION)…&quot;</code>）。</p>
+<h5 id="2-4-cif：组件清单（Flavor-与组件）"><a href="#2-4-cif：组件清单（Flavor-与组件）" class="headerlink" title="2.4 .cif：组件清单（Flavor 与组件）"></a>2.4 <code>.cif</code>：组件清单（Flavor 与组件）</h5><p>CIF（Component Integration File）用 <code>&lt;component&gt;</code> 描述一个可装配单元。按 <code>category</code> 分类：<code>ModulePart</code>、<code>eModule</code>、<code>eCore</code> 、<code>eChipset</code> 、<code>eBoard</code> 、<code>Flavor</code> 、<code>FLASH</code> 。</p>
+<p>板级组件 <code>CrbPkg/Crb.cif</code>（<code>category=eBoard</code>）的完整字段：</p>
+<div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><span class="line">&lt;component&gt;</span><br><span class="line">    name = &quot;CrbPkg&quot;</span><br><span class="line">    category = eBoard                        ; 组件类别</span><br><span class="line">    Rank = 57                                ; 装配优先级</span><br><span class="line">    LocalRoot = &quot;CrbPkg\&quot;                    ; 根路径</span><br><span class="line">    RefName = &quot;CrbPkg&quot;</span><br><span class="line">[INF]                                        ; 要编译进镜像的模块</span><br><span class="line">&quot;Dxe\CrbDxe.inf&quot;  &quot;Pei\CrbPei.inf&quot;  &quot;Smm\CrbSmi.inf&quot;  ...</span><br><span class="line">[files]                                      ; 关联文件（含 .sdl/.mak/.ssp）</span><br><span class="line">&quot;Crb.sdl&quot; &quot;Crb.mak&quot; &quot;Crb.ssp&quot; ...</span><br><span class="line">[parts]                                      ; 挂载的子部件</span><br><span class="line">&quot;CrbPkg.Setup&quot; &quot;CrbFvNetwork&quot; &quot;GenFmpCapsulePkg&quot; &quot;AmiCrbIntelTopSwap2&quot; ...</span><br><span class="line">&lt;endComponent&gt;</span><br></pre></td></tr></table></figure></div>
+
+<ul>
+<li><p><code>category</code>：决定组件类型（<code>eBoard</code>&#x3D;板级、<code>eChipset</code>&#x3D;芯片组、<code>eCore</code>&#x3D;核心、<code>Flavor</code>&#x3D;风味装配、<code>ModulePart</code>&#x3D;模块部件）。</p>
+</li>
+<li><p><code>Rank</code>：装配&#x2F;覆盖优先级，数值越大越晚装配（可覆盖前面的定义）。</p>
+</li>
+<li><p><code>[INF]</code>：列出参与编译的 EDK II 模块；<code>[parts]</code>：挂载子部件，形成组件树。</p>
+</li>
+</ul>
+<p>Flavor <code>RaptorLake.cif</code>（<code>category=Flavor</code>）是<strong>顶层的装配清单</strong>：它不是用 <code>[INF]</code>&#x2F;<code>[parts]</code> 装配，而是用 <code>[files]</code> 列出整个工程涉及的所有源文件（Crypto、FlashDriver、BootGuardPei、RomLayoutPei 等），作为 VeB 工程的”已纳入文件”声明，与 <code>.veb</code> 的 <code>BoardFlavor = &quot;RaptorLake&quot;</code> 呼应。</p>
+<h5 id="2-5-mak：make-片段的分类与调用时机"><a href="#2-5-mak：make-片段的分类与调用时机" class="headerlink" title="2.5 .mak：make 片段的分类与调用时机"></a>2.5 <code>.mak</code>：make 片段的分类与调用时机</h5><p>mak按用途可分四类：</p>
+<table>
+<thead>
+<tr>
+<th>类别</th>
+<th>代表文件</th>
+<th>作用 &#x2F; 调用时机</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>构建主控</td>
+<td><code>AmiPkg/Configuration/Main.mak</code>、<code>RunAmiSdl.mak</code></td>
+<td>顶层入口，由根目录 <code>makefile</code> 调用；生成 <code>target.txt</code>、调 <code>build.exe</code></td>
+</tr>
+<tr>
+<td>工具链</td>
+<td><code>ToolChainInit.mak</code>、<code>VS2015.inc.mak</code>、<code>utilities.mak</code>、<code>dater.mak</code></td>
+<td>探测编译器路径、注入全局宏、生成时间戳</td>
+</tr>
+<tr>
+<td>组件片段</td>
+<td><code>CrbPkg/Crb.mak</code>、<code>MdePkg/MdePkg.mak</code>、<code>AmiCpuModulePkg/Cpu.mak</code></td>
+<td>由 <code>.sdl</code> 的 <code>MODULE</code> 语句或 <code>.cif</code> 引入，定义该组件的目标</td>
+</tr>
+<tr>
+<td>打包&#x2F;安全</td>
+<td><code>RomImage/RomImage.mak</code>、<code>SecureFlash/SecureFlash.mak</code>、<code>Fit.mak</code></td>
+<td>FIT&#x2F;IFWI 合成、签名、FV 插入</td>
+</tr>
+</tbody></table>
+<h4 id="3-编译流程与编译器"><a href="#3-编译流程与编译器" class="headerlink" title="3　编译流程与编译器"></a>3　编译流程与编译器</h4><h5 id="3-1-编译流程图简略如下："><a href="#3-1-编译流程图简略如下：" class="headerlink" title="3.1 编译流程图简略如下："></a>3.1 编译流程图简略如下：</h5><p>​	<img  
+                     lazyload
+                     src="/images/loading.svg"
+                     data-src="/../images/AMI-BIOS-%E4%B8%8EInsyde-BIOS-%E7%9A%84%E4%BB%A3%E7%A0%81%E7%BB%93%E6%9E%84/image-20261217140044879.png"
+                      alt="image-20261217140044879"
+                ></p>
+<p>makefile文件如下 ：</p>
+<div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br></pre></td><td class="code"><pre><span class="line">#**********************************************************************</span><br><span class="line">## @file</span><br><span class="line">#  First makefile to be called during build, calls ParseVeb and AMISDL </span><br><span class="line">#  to generate files needed by Main.mak, then launches Main.mak.</span><br><span class="line">#**********************************************************************</span><br><span class="line">export CONFIGURATION_DIR:=AmiPkg/Configuration/</span><br><span class="line">export UTILITIES_MAK:=$(CONFIGURATION_DIR)utilities.mak</span><br><span class="line">include $(UTILITIES_MAK)</span><br><span class="line">ifeq ($(wildcard $(TOOLS_DIR)/BuildToolsVersion.mak),$(TOOLS_DIR)/BuildToolsVersion.mak)</span><br><span class="line">include $(TOOLS_DIR)/BuildToolsVersion.mak</span><br><span class="line">else</span><br><span class="line">export BUILD_TOOLS_VERSION=0</span><br><span class="line">endif</span><br><span class="line"></span><br><span class="line">export MAIN_MAK:=$(CONFIGURATION_DIR)Main.mak</span><br><span class="line">export TOKEN_MAK:=Build/Token.mak</span><br><span class="line">export MODULE_MAK:=Build/module.mak</span><br><span class="line">export APTIO_MAKE:=$(MAKE) --no-print-directory</span><br><span class="line"></span><br><span class="line"># Script that runs AmiSdl and other AMI preprocessing tools can be either part of the build tools (higher priority)</span><br><span class="line"># or part of the project (lower priority).</span><br><span class="line">ifeq ($(wildcard $(TOOLS_DIR)/RunAmiTools.mak),$(TOOLS_DIR)/RunAmiTools.mak)</span><br><span class="line">RUN_AMI_TOOLS_MAK:=$(TOOLS_DIR)/RunAmiTools.mak</span><br><span class="line">else</span><br><span class="line">RUN_AMI_TOOLS_MAK:=$(CONFIGURATION_DIR)RunAmiSdl.mak</span><br><span class="line">endif</span><br><span class="line"></span><br><span class="line">.PHONY : all clean rebuild run RunAmiSdl AptioV sdl Prologue</span><br><span class="line"></span><br><span class="line">all: Prologue $(BUILD_DIR) RunAmiSdl AptioV</span><br><span class="line"></span><br><span class="line"># Print build information</span><br><span class="line">Prologue:</span><br><span class="line">	$(ECHO) Build Tools: $(BUILD_TOOLS_VERSION).</span><br><span class="line"></span><br><span class="line"># Clean out the old files</span><br><span class="line">clean:</span><br><span class="line">	@$(ECHO) Deleting temporary files...</span><br><span class="line">  ifeq ($(wildcard $(BUILD_DIR)), $(BUILD_DIR))</span><br><span class="line">	-$(RMDIR) $(BUILD_DIR)</span><br><span class="line">  endif	</span><br><span class="line">  ifeq ($(wildcard Conf), Conf) 	</span><br><span class="line">	-$(RMDIR) Conf</span><br><span class="line">  endif	</span><br><span class="line">	@$(APTIO_MAKE) -s -f $(RUN_AMI_TOOLS_MAK) clean</span><br><span class="line">	@$(ECHO) Done.</span><br><span class="line">	</span><br><span class="line">rebuild: clean all</span><br><span class="line"></span><br><span class="line">run:</span><br><span class="line">	$(APTIO_MAKE) -f $(MAIN_MAK) run</span><br><span class="line"></span><br><span class="line">sdl: $(BUILD_DIR) RunAmiSdl</span><br><span class="line"></span><br><span class="line"># Check if Build exists, if not, then make it</span><br><span class="line">$(BUILD_DIR): </span><br><span class="line">	mkdir $(BUILD_DIR)</span><br><span class="line"></span><br><span class="line">RunAmiSdl:</span><br><span class="line">	@$(APTIO_MAKE) -f $(RUN_AMI_TOOLS_MAK) all</span><br><span class="line"></span><br><span class="line"># If TODAY/NOW are not defined on the command line, generate them automatically.</span><br><span class="line"># These auto-generated values may be overridden with TODAY/NOW SDL tokens.</span><br><span class="line"># TODAY/NOW defined on the command line have the highest priority (SDL tokens do not override them).</span><br><span class="line"># TODAY format: mm/dd/yyyy </span><br><span class="line"># NOW format: hh:mm:ss</span><br><span class="line">ifeq ($(TODAY),) </span><br><span class="line">export TODAY := $(shell $(DATE) +&#x27;%m/%d/%Y&#x27;)</span><br><span class="line">endif</span><br><span class="line">ifeq ($(NOW),) </span><br><span class="line">export NOW := $(shell $(DATE) +%T)</span><br><span class="line">endif</span><br><span class="line"></span><br><span class="line">AptioV:</span><br><span class="line">	$(APTIO_MAKE) -f $(MAIN_MAK) $(target)</span><br><span class="line">ifeq ($(call __ge, $(BUILD_TOOLS_VERSION), 29),yes)</span><br><span class="line">	@$(APTIO_MAKE) -s -f $(RUN_AMI_TOOLS_MAK) End</span><br><span class="line">endif</span><br><span class="line"></span><br></pre></td></tr></table></figure></div>
+
+<p>关键动作：</p>
+<div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">all: Prologue $(BUILD_DIR) RunAmiSdl AptioV</span><br><span class="line">AptioV:</span><br><span class="line">	$(APTIO_MAKE) -f $(MAIN_MAK) $(target)</span><br></pre></td></tr></table></figure></div>
+
+
+
+<h5 id="3-2-预处理"><a href="#3-2-预处理" class="headerlink" title="3.2 预处理"></a>3.2 预处理</h5><p>参考前面的build.log 文件：ami 自有的java工具完成解析生成对应文件</p>
+<div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">java -jar .../ParseVeB.jar /vRaptorLake.veb /sproject.ldl /oproject.lfo /i /b /cchecksum.json</span><br><span class="line">java -jar .../AMISDL.jar project.ldl /S /Oproject.lfo /DBGSel_debug_options.txt \</span><br><span class="line">     /inBuild/AmiSdlIn.txt /outBuild/AmiSdlOut.txt /BTV47 /cchecksum.json</span><br><span class="line">java -jar .../OverrideProcessor.jar /iproject.lfo</span><br></pre></td></tr></table></figure></div>
+
+<p>功能概述：</p>
+<table>
+<thead>
+<tr>
+<th>工具</th>
+<th>输入 → 输出</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>ParseVeB.jar</code></td>
+<td><code>.veb</code> + <code>.ldl</code> → <code>project.lfo</code></td>
+<td>解析 VeB 工程为中间格式</td>
+</tr>
+<tr>
+<td><code>AMISDL.jar</code></td>
+<td><code>.lfo</code> → <code>Token.mak</code>、<code>Platform.dsc/.fdf</code>、<code>.hfr/.uni</code>、FDF 片段</td>
+<td>展开 token，生成所有构建描述文件</td>
+</tr>
+<tr>
+<td><code>OverrideProcessor.jar</code></td>
+<td><code>project.lfo</code></td>
+<td>处理客户覆盖（override）文件</td>
+</tr>
+</tbody></table>
+<p>这三个工具的调用与 <code>TOKEN_MAK</code> 生成在<code>RunAmiSdl.mak</code> 定义了。</p>
+<h5 id="3-3-工具链初始化：VS2015"><a href="#3-3-工具链初始化：VS2015" class="headerlink" title="3.3 工具链初始化：VS2015"></a>3.3 工具链初始化：VS2015</h5><p>​	编译链的调用逻辑：</p>
+<p><img  
+                     lazyload
+                     src="/images/loading.svg"
+                     data-src="/../images/AMI-BIOS-%E4%B8%8EInsyde-BIOS-%E7%9A%84%E4%BB%A3%E7%A0%81%E7%BB%93%E6%9E%84/image-20261217141215496.png"
+                      alt="image-20261217141215496"
+                ></p>
+<p>参考**<code>ToolChainInit.mak</code>** 内容如下：用 <code>gawk</code> 从 DEF 文件提取 <code>*_FAMILY = MSFT</code>，据此 include <code>VS2015.inc.mak</code></p>
+<div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">TOOL_CHAIN_FAMILY:=$(shell $(GAWK) &quot;/.+_FAMILY[[:space:]]*=[[:space:]]*.+[[:space:]]*/&#123;print gensub(/.+_FAMILY[[:space:]]*=[[:space:]]*(.+)[[:space:]]*/, \&quot;$(GROUP1)\&quot;,\&quot;g\&quot;);exit;&#125;&quot; $(TOOL_DEFINITION_FILE))</span><br></pre></td></tr></table></figure></div>
+
+<p><strong><code>VS2015.inc.mak</code></strong> 文件则是定义了各个编译器的根目录：</p>
+<div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br></pre></td><td class="code"><pre><span class="line">ifdef EWDK_DIR</span><br><span class="line">  VS_ROOT:=$(EWDK_DIR)\Program Files</span><br><span class="line"> ...</span><br><span class="line">  MSVC_DIR:=$(VS_ROOT)\Microsoft Visual Studio 14.0\VC</span><br><span class="line">...</span><br><span class="line">  ifeq ($(HOST_ARCHITECTURE),X64)</span><br><span class="line">      IA32_TOOLS_DIR:=$(MSVC_DIR)\bin\amd64_x86</span><br><span class="line">      X64_TOOLS_DIR:=$(MSVC_DIR)\bin\amd64</span><br><span class="line">      HOST_BIN_DIR=$(X64_TOOLS_DIR)</span><br><span class="line">      HOST_REDIST_DIR=$(MSVC_DIR)\redist\x64\Microsoft.VC140.CRT</span><br><span class="line">      HOST_RC_DIR=$(WINKITS_BIN_DIR)\x64</span><br><span class="line">      HOST_SYS_LIBS=&quot;/LIBPATH:$(MSVC_DIR)\lib\amd64&quot; &quot;/LIBPATH:$(WINKITS_LIB_DIR)\um\x64&quot; &quot;/LIBPATH:$(WINKITS_LIB_DIR)\ucrt\x64&quot;</span><br><span class="line">  else ifeq ($(HOST_ARCHITECTURE),IA32)</span><br><span class="line">      IA32_TOOLS_DIR:=$(MSVC_DIR)\bin</span><br><span class="line">      X64_TOOLS_DIR:=$(MSVC_DIR)\bin\x86_amd64</span><br><span class="line">      HOST_BIN_DIR=$(IA32_TOOLS_DIR)</span><br><span class="line">      HOST_REDIST_DIR=$(MSVC_DIR)\redist\x86\Microsoft.VC140.CRT</span><br><span class="line">      HOST_RC_DIR=$(WINKITS_BIN_DIR)\x86</span><br><span class="line">      HOST_SYS_LIBS=&quot;/LIBPATH:$(MSVC_DIR)\lib&quot; &quot;/LIBPATH:$(WINKITS_LIB_DIR)\um\x86&quot; &quot;/LIBPATH:$(WINKITS_LIB_DIR)\ucrt\x86&quot;</span><br><span class="line">  else</span><br><span class="line">      $(error HOST_ARCHITECTURE environment variable is not set)</span><br><span class="line">  endif</span><br></pre></td></tr></table></figure></div>
+
+<ul>
+<li><p><code>VS_ROOT = EWDK_DIR\Program Files</code></p>
+</li>
+<li><p><code>MSVC_DIR = $(VS_ROOT)\Microsoft Visual Studio 14.0\VC</code></p>
+</li>
+<li><p>Host 工具链映射   参考 Build.log:  X64 编译器路径正是 <code>...\VC\bin\x86_amd64\cl.exe</code>。</p>
+</li>
+</ul>
+<p><strong><code>Utilities.mak</code></strong>：建立 <code>TOOLS_DIR</code>、<code>WORKSPACE</code>、<code>EDK_TOOLS_PATH</code>，把工具目录前置到 <code>PATH</code></p>
+<div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">ifdef TOOLS_DIR</span><br><span class="line">  TOOLS_DIR := $(subst \,/,$(TOOLS_DIR))</span><br><span class="line">else</span><br><span class="line">  $(error TOOLS_DIR is not defined. Set TOOLS_DIR to an absolute path of the build tools directory.)</span><br><span class="line">endif #ifdef (TOOLS_DIR)</span><br></pre></td></tr></table></figure></div>
+
+
+
+<h5 id="3-4-公共编译参数（MSFT-DEF-txt）"><a href="#3-4-公共编译参数（MSFT-DEF-txt）" class="headerlink" title="3.4 公共编译参数（MSFT_DEF.txt）"></a>3.4 公共编译参数（MSFT_DEF.txt）</h5><p>**<code>MSFT_DEF.txt:</code>**则定义了最终路径映射：</p>
+<div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br></pre></td><td class="code"><pre><span class="line">*_*_IA32_CC_PATH             = DEF(IA32_PREFIX)cl.exe</span><br><span class="line">*_*_IA32_SLINK_PATH          = DEF(IA32_PREFIX)link.exe</span><br><span class="line">*_*_IA32_DLINK_PATH          = DEF(IA32_PREFIX)link.exe</span><br><span class="line">*_*_IA32_PP_PATH             = DEF(IA32_PREFIX)cl.exe</span><br><span class="line">*_*_IA32_VFRPP_PATH          = DEF(IA32_PREFIX)cl.exe</span><br><span class="line">*_*_IA32_APP_PATH            = DEF(IA32_PREFIX)cl.exe</span><br><span class="line">*_*_IA32_ASM_PATH            = ml.exe</span><br><span class="line">*_*_IA32_ASLCC_PATH          = DEF(IA32_PREFIX)cl.exe</span><br><span class="line">*_*_IA32_ASLPP_PATH          = DEF(IA32_PREFIX)cl.exe</span><br><span class="line">*_*_IA32_ASLDLINK_PATH       = DEF(IA32_PREFIX)link.exe</span><br><span class="line">*_*_IA32_CBINDLINK_PATH      = DEF(IA32_PREFIX)link.exe</span><br><span class="line"></span><br><span class="line">##########################################</span><br><span class="line"># X64 Paths</span><br><span class="line">##########################################</span><br><span class="line">*_*_X64_CC_PATH              = DEF(X64_PREFIX)cl.exe</span><br><span class="line">*_*_X64_SLINK_PATH           = DEF(X64_PREFIX)link.exe</span><br><span class="line">*_*_X64_DLINK_PATH           = DEF(X64_PREFIX)link.exe</span><br><span class="line">*_*_X64_PP_PATH              = DEF(X64_PREFIX)cl.exe</span><br><span class="line">*_*_X64_VFRPP_PATH           = DEF(X64_PREFIX)cl.exe</span><br><span class="line">*_*_X64_APP_PATH             = DEF(X64_PREFIX)cl.exe</span><br><span class="line">*_*_X64_ASM_PATH             = DEF(X64_PREFIX)ml64.exe</span><br><span class="line">*_*_X64_ASLCC_PATH           = DEF(X64_PREFIX)cl.exe</span><br><span class="line">*_*_X64_ASLPP_PATH           = DEF(X64_PREFIX)cl.exe</span><br><span class="line">*_*_X64_ASLDLINK_PATH        = DEF(X64_PREFIX)link.exe</span><br><span class="line">*_*_X64_CBINDLINK_PATH       = DEF(X64_PREFIX)link.exe</span><br></pre></td></tr></table></figure></div>
+
+<p>**<code>MSFT_DEF.txt:</code>**公共编译参数的定义</p>
+<table>
+<thead>
+<tr>
+<th>参数集</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>COMMON_CC_FLAGS</code></td>
+<td><code>/nologo /c /WX /GS- /Gs32768 /Gy /D UNICODE /GL /FIAutoGen.h /EHs-c- /GR- /GF</code></td>
+</tr>
+<tr>
+<td><code>COMMON_ASM_FLAGS</code></td>
+<td><code>/nologo /c /WX /W3 /Cx /Zd</code></td>
+</tr>
+<tr>
+<td><code>COMMON_DLINK_FLAGS</code></td>
+<td><code>/NOLOGO /NODEFAULTLIB /OPT:REF /LTCG /DLL /ENTRY:$(IMAGE_ENTRY_POINT) /SUBSYSTEM:EFI_BOOT_SERVICE_DRIVER /BASE:0 /DRIVER</code></td>
+</tr>
+<tr>
+<td><code>VFRPP_FLAGS</code></td>
+<td><code>... /DVFRCOMPILE /FI$(MODULE_NAME)StrDefs.h</code></td>
+</tr>
+<tr>
+<td><code>OBJCOPY_PATH</code></td>
+<td><code>echo</code>（MSFT 工具链不需要）</td>
+</tr>
+</tbody></table>
+<p>EXTERNAL_CC_FLAGS<code>是**唯一的全局宏注入通道**，定义于</code>ToolChainInit.mak:</p>
+<div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">ifeq ($(DEBUG_CODE), 1)</span><br><span class="line">  EXTERNAL_CC_FLAGS += -DEFI_DEBUG</span><br><span class="line">else</span><br><span class="line">  EXTERNAL_CC_FLAGS += -DMDEPKG_NDEBUG</span><br><span class="line">endif</span><br><span class="line">export EXTERNAL_CC_FLAGS</span><br></pre></td></tr></table></figure></div>
+
+<p>它经 <code>COMMON_CC_FLAGS</code> 进入每一条 C&#x2F;PP&#x2F;VFRPP 命令。</p>
+<h5 id="3-5-AutoGen-阶段"><a href="#3-5-AutoGen-阶段" class="headerlink" title="3.5 AutoGen 阶段"></a>3.5 AutoGen 阶段</h5><p>​	<code>build.exe</code> 在 <code>Processing meta-data</code> 阶段解析 <code>Build/Platform.dsc</code> 与每个 <code>.inf</code>，为每个模块生成：</p>
+<ul>
+<li><p><code>AutoGen.c</code> &#x2F; <code>AutoGen.h</code>：模块入口、GUID、<code>gEfi...Pcd</code> 变量、构造函数表、ASSERT 信息。</p>
+</li>
+<li><p><code>StrDefs.h</code>：字符串 token 枚举（由 <code>.uni</code> 生成）。</p>
+</li>
+<li><p>通过 <code>/FIAutoGen.h</code>（MSFT）或 <code>-include AutoGen.h</code>（GCC）强制注入每个 C 文件。</p>
+</li>
+</ul>
+<h5 id="3-6-从源码到-efi-的完整转换链"><a href="#3-6-从源码到-efi-的完整转换链" class="headerlink" title="3.6 从源码到 .efi 的完整转换链"></a>3.6 从源码到 .efi 的完整转换链</h5><p>​	转换流程图如下：<br><img  
+                     lazyload
+                     src="/images/loading.svg"
+                     data-src="/../images/AMI-BIOS-%E4%B8%8EInsyde-BIOS-%E7%9A%84%E4%BB%A3%E7%A0%81%E7%BB%93%E6%9E%84/image-20261217144347209.png"
+                      alt="image-20261217144347209"
+                ></p>
+<p>中间文件目录 编译完成后会被清除，以X64 DXE 驱动为例，转换流程如下：</p>
+<table>
+<thead>
+<tr>
+<th>宏</th>
+<th>实际路径</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>$(DEBUG_DIR)</code></td>
+<td><code>Build/RaptorLake/RELEASE_VS2015/X64/&lt;Pkg&gt;/&lt;Module&gt;/.../DEBUG/</code></td>
+<td>AutoGen.c&#x2F;h、StrDefs.h、.dll、.map、.pdb</td>
+</tr>
+<tr>
+<td><code>$(OUTPUT_DIR)</code></td>
+<td><code>.../&lt;Module&gt;/OUTPUT/</code></td>
+<td>.obj、.lib、.efi、.i&#x2F;.iii、.hpk</td>
+</tr>
+<tr>
+<td>FV&#x2F;FD</td>
+<td><code>Build/RaptorLake/RELEASE_VS2015/FV/</code></td>
+<td>AMIROM.fd（最终 16MB）</td>
+</tr>
+</tbody></table>
+<h5 id="3-7-FFS-封装规则（FdfRules-txt）"><a href="#3-7-FFS-封装规则（FdfRules-txt）" class="headerlink" title="3.7 FFS 封装规则（FdfRules.txt）"></a>3.7 FFS 封装规则（FdfRules.txt）</h5><p><code>GenFds</code> 按模块类型套用 <code>[Rule.Common.&lt;TYPE&gt;]</code>：</p>
+<div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">[Rule.Common.PEIM]</span><br><span class="line">  FILE PEIM = $(NAMED_GUID) $(FFS_FILE_CHECKSUM_KEYWORD) &#123;</span><br><span class="line">    PEI_DEPEX PEI_DEPEX Optional |.depex</span><br><span class="line">    $(UNCOMPRESSED_PEI_EXECUTABLE_SECTION) ... |.efi</span><br><span class="line">    UI STRING=&quot;$(MODULE_NAME)&quot; Optional</span><br><span class="line">    VERSION STRING=&quot;$(INF_VERSION)&quot; Optional BUILD_NUM=$(BUILD_NUMBER)</span><br><span class="line">  &#125;</span><br></pre></td></tr></table></figure></div>
+
+
+
+<h4 id="4-BIOS-bin-IFWI-生成流程"><a href="#4-BIOS-bin-IFWI-生成流程" class="headerlink" title="4　BIOS bin &#x2F; IFWI 生成流程"></a>4　BIOS bin &#x2F; IFWI 生成流程</h4><p>完整流程图如下：<br>	<img  
+                     lazyload
+                     src="/images/loading.svg"
+                     data-src="/../images/AMI-BIOS-%E4%B8%8EInsyde-BIOS-%E7%9A%84%E4%BB%A3%E7%A0%81%E7%BB%93%E6%9E%84/image-20261217144716451.png"
+                      alt="image-20261217144716451"
+                ></p>
+<p>结合makefile 代码解读：<br>阶段1：生成 AMIROM.fd</p>
+<p>​	1️⃣ 调用 build.exe，2️⃣ 注入 GenFds 前处理handle：</p>
+<div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">1️⃣		$(EDKII_BUILD_COMMAND) $(EDKII_FLAGS)</span><br><span class="line"></span><br><span class="line">2️⃣  override EDKII_FLAGS += --before-fv-command=&quot;$(APTIO_MAKE) -f $(BUILD_DIR)/BeforeGenFds.mak&quot;</span><br><span class="line">	override EDKII_FLAGS += --genfds-multi-thread</span><br></pre></td></tr></table></figure></div>
+
+<p><code>BeforeGenFds.mak</code>负责：字体 <code>font.out</code>、<code>IfrDirList.txt</code>。最终输出 <code>Build/RaptorLake/RELEASE_VS2015/FV/AMIROM.fd</code>（16MB）。</p>
+<p>阶段二：签名</p>
+<p>AmiModulePkg&#x2F;SecureFlash&#x2F;SecureFlash.mak</p>
+<div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">$(CRYPTCON) $(CRYPTOCON_CMDLINE_SIG) -f $(UNSIGNED_BIOS_ROM) -o $(FWCAPSULE_FILE)</span><br><span class="line">$(CRYPTCON) -v2 -n -f $(FWCAPSULE_FILE)</span><br><span class="line">ifeq ($(CREATE_FWCAPSULE),1)</span><br><span class="line">	-$(CRYPTCON) ... -o $(FWCAPSULE_FILE) </span><br><span class="line">	-$(CRYPTCON) -v2 -n -f $(FWCAPSULE_FILE)</span><br><span class="line">endif</span><br></pre></td></tr></table></figure></div>
+
+<p>阶段三：复制链</p>
+<p>​	批处理命令</p>
+<div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">copy AMIROM.fd 1AYRT030.rom</span><br><span class="line">copy 1AYRT030.rom AMIBIOS.rom</span><br><span class="line">copy AMIBIOS.rom Build\AMIBIOS.rom</span><br><span class="line">copy Build\AMIBIOS.rom Build\FITc_BIOS.rom</span><br></pre></td></tr></table></figure></div>
+
+<p>根目录的 <code>1AYRT030.rom</code> 就是未签名的 <code>AMIROM.fd</code> 拷贝（16MB，未含 ME）。</p>
+<p>阶段四：FIT XML 更新与 IFWI 合成</p>
+<p><code>RomImage/RomImage.mak</code> 的 <code>ExecuteFit</code> 目标：</p>
+<div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">ExecuteFit:</span><br><span class="line">	$(CP) $(BUILD_DIR)/AMIBIOS.rom $(BUILD_DIR)/FITc_BIOS.rom</span><br><span class="line">	# 对每个 FIT_XML_FILE：</span><br><span class="line">	$(PYTHON_COMMAND) ChangeDataToXml.py -f &lt;xml&gt; -h &lt;pub_key_hash&gt; \</span><br><span class="line">	    -p $(Boot_Guard_Profile_Number) -t $(Txt_Supported_Setting) ...</span><br><span class="line">	$(CALL) GenBiosBinary.bat &lt;xml&gt; $(ROMIMAGE_BINARY_DIR)</span><br></pre></td></tr></table></figure></div>
+
+<ul>
+<li><p><code>ChangeDataToXml.py</code>：把 CRB 公钥hash、Boot Guard profile、TXT 等 token 写进 Intel FIT XML。</p>
+</li>
+<li><p><code>GenBiosBinary.bat:31</code> → <code>GenIFWI.py</code> 拼出 mfit 命令：、</p>
+<div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">mfit.exe -c &lt;xml&gt; -l &quot;&lt;layout&gt;&quot; -b Build\AmiCrbMeRoms\&lt;name&gt;.bin</span><br></pre></td></tr></table></figure></div>
+
+<p>mfit（Intel FIT 工具）按 XML layout 把 BIOS + CSME(ME) 固件 + KM&#x2F;BPM 合成 IFWI，并生成 FWUpdate 镜像。</p>
+<p><code>Make_RPL.bat</code> 批量调用 <code>GenBiosBinary.bat</code>，为 Consumer&#x2F;Corporate、RPL-S&#x2F;P&#x2F;SBGA 各生成一份 <code>.bin</code>。</p>
+</li>
+</ul>
+<p><strong>最终产物对照</strong></p>
+<table>
+<thead>
+<tr>
+<th>产物</th>
+<th>内容</th>
+<th>位置</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>1AYRT030.rom</code></td>
+<td>纯 BIOS（AMIROM.fd 拷贝），16MB</td>
+<td>根目录</td>
+</tr>
+<tr>
+<td><code>Build/AmiCrbMeRoms/*.bin</code></td>
+<td>完整 IFWI（BIOS + CSME），可烧录</td>
+<td>构建时被 <code>CleanUp.bat</code> 清理</td>
+</tr>
+<tr>
+<td><code>*_FWUpdate.bin</code></td>
+<td>固件更新capsule</td>
+<td>构建时被 <code>CleanUp.bat</code> 清理</td>
+</tr>
+</tbody></table>
+
 		</div>
 
 		
 		<div class="post-copyright-info w-full my-8 px-2 sm:px-6 md:px-8">
 			<div class="article-copyright-info-container">
     <ul>
-        <li><strong>Title:</strong> AMI BIOS 与Insyde BIOS 的代码结构</li>
+        <li><strong>Title:</strong> AMI BIOS 与Insyde BIOS 的代码结构(1)</li>
         <li><strong>Author:</strong> Meteor Liu</li>
         <li><strong>Created at
                 :</strong> 2022-11-27 10:39:29</li>
         
             <li>
                 <strong>Updated at
-                    :</strong> 2026-12-15 10:08:43
+                    :</strong> 2026-12-17 15:02:07
             </li>
         
         <li>
@@ -500,12 +923,12 @@
 		<div class="article-nav my-8 flex justify-between items-center px-2 sm:px-6 md:px-8">
 			
 			<div class="article-prev border-border-color shadow-redefine-flat shadow-shadow-color-2 rounded-medium px-4 py-2 hover:shadow-redefine-flat-hover hover:shadow-shadow-color-2">
-				<a class="prev" rel="prev" href="/2022/12/14/EC%E7%9A%84%E5%90%AF%E5%8A%A8%E6%B5%81%E7%A8%8B%E4%B8%8E%E9%83%A8%E5%88%86%E5%8A%9F%E8%83%BD%E4%BB%8B%E7%BB%8D-1/">
+				<a class="prev" rel="prev" href="/2022/11/30/AMI-BIOS-%E4%B8%8Einsyde-BIOS-%E7%9A%84%E4%BB%A3%E7%A0%81%E7%BB%93%E6%9E%84-2/">
 					<span class="left arrow-icon flex justify-center items-center">
 						<i class="fa-solid fa-chevron-left"></i>
 					</span>
 					<span class="title flex justify-center items-center">
-						<span class="post-nav-title-item truncate max-w-48">EC的基本启动流程与实现逻辑</span>
+						<span class="post-nav-title-item truncate max-w-48">AMI BIOS 与insyde BIOS 的代码结构(2)</span>
 						<span class="post-nav-item">Prev posts</span>
 					</span>
 				</a>
@@ -598,8 +1021,8 @@
 		<div class="post-toc-wrap">
 	<div class="post-toc">
 		<div class="toc-title">On this page</div>
-		<div class="page-title">AMI BIOS 与Insyde BIOS 的代码结构</div>
-		
+		<div class="page-title">AMI BIOS 与Insyde BIOS 的代码结构(1)</div>
+		<ol class="nav"><li class="nav-item nav-level-3"><a class="nav-link" href="#AMI-BIOS-%E6%9E%B6%E6%9E%84%E8%A7%A3%E6%9E%90-base-on-raptorlake-CRB-code"><span class="nav-text">AMI BIOS 架构解析 base on raptorlake CRB code</span></a></li></ol>
 
 	</div>
 </div>
@@ -629,7 +1052,7 @@
                 
                 <p class="post-count space-x-0.5">
                     <span>
-                        35 posts in total
+                        36 posts in total
                     </span>
                     
                 </p>
