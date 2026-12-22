@@ -895,7 +895,21 @@ windows 环境下cmake 可以生成.sln&#x2F;.vcxproj文件，linux 则是makefi
                         
                             
                             EC 和 host 之间的通信接口:  8042 KBC &#x2F; PMC &#x2F; eSPI
+EC 支持三种系统通信接口，8042也就是KBC，PMC（分PM1和PM2，即6064 686C），以及eSPI(早期PC 主板为LPC)
 
+
+
+接口
+端口
+服务函数
+用途
+
+
+
+KBC（8042）
+60h&#x2F;64h
+service_pci1()
+键盘&#x2F;鼠标命令、8042...
                         
                     </div>
 
